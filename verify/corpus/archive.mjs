@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
+import { ts } from "../history/archive.mjs"
 
 // Immutable tree recorded by go version -m for vibelang 0.0.16.
 const revision = "f4bf2ff93ee5fa0592457e5be91696a7b57e5865"
@@ -47,13 +48,20 @@ function sources() {
   }))
 }
 
-// Only single-file projects that need no sibling source or external package.
+// Only single-source projects with no dependencies beyond the pinned runtime
+// and Effect. Do not remap sibling or third-party imports to unrelated files.
 // The historical harness treats the expected codes as a set, independently
 // of any repeated codes in the first line.
 export function fixtures() {
   const cases = []
   for (const { name, source, config, metadata, snapshot } of sources()) {
-    if (source.length > 4096 || /\b(import|require|from)\b|\/\/\/.*reference|declare global|module ['"]/.test(source)) continue
+    if (source.length > 4096 || /\/\/\/.*reference|declare global|module ['"]/.test(source)) continue
+    const { importedFiles, referencedFiles, typeReferenceDirectives } = ts.preProcessFile(source, true, true)
+    if (referencedFiles.length || typeReferenceDirectives.length) continue
+    const packages = importedFiles.map(item => item.fileName)
+    // Include export-star-as and directive forms that TypeScript's scanner misses.
+    for (const [, spec] of source.matchAll(/\b(?:from|import|require)\s*\(?\s*["']([^"']+)["']/g)) packages.push(spec)
+    if (packages.some(spec => !/^(?:effect|vibelang-runtime)(?:\/[a-zA-Z0-9_-]+)*$/.test(spec))) continue
     const header = source.split("\n", 1)[0].trim()
     const failing = /^\/\/ expect: ([A-Z]+\d+(?: +[A-Z]+\d+)*)$/.exec(header)
     if (!failing && header !== "// expect-clean" && !header.startsWith("// expect-result: ")) continue
@@ -71,7 +79,7 @@ export function fixtures() {
     assert.deepEqual(JSON.parse(options), {
       ...parsed, compilerOptions: { ...compilerOptions, preserveSymlinks: true }
     })
-    cases.push({ name, source, snapshot, options, pkg: { type: pkg.type, name: pkg.name },
+    cases.push({ name, source, usesPackage: packages.length > 0, snapshot, options, pkg: { type: pkg.type, name: pkg.name },
       expected: failing ? [...new Set(failing[1].split(/ +/))].sort() : [] })
   }
   return cases

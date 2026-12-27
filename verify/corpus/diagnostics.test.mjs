@@ -72,8 +72,9 @@ test("independent release projects preserve the diagnostic codes and line-shifte
   })
   const records = []
   const mismatches = []
-  assert.equal(cases.length, 1386)
-  assert.equal(cases.filter(item => item.snapshot).length, 267)
+  assert.equal(cases.length, 1853)
+  assert.equal(cases.filter(item => item.usesPackage).length, 343)
+  assert.equal(cases.filter(item => item.snapshot).length, 338)
   const start = performance.now()
   for (let i = 0; i < cases.length; i += 16) {
     const batch = cases.slice(i, i + 16)

@@ -76,11 +76,11 @@ The suite replays the original #331 and #334 source fixtures in temporary projec
 
 ## Archived compiler corpus
 
-Use the same environment as `verify:native` and a clone containing tree `f4bf2ff93ee5fa0592457e5be91696a7b57e5865`. Run `npm run verify:corpus`. The command uses Git to read pinned files into temporary projects and runs 2,772 builds. It takes several minutes. No archived scripts, package hooks or generated programs run.
+Use the same environment as `verify:native` and a clone containing tree `f4bf2ff93ee5fa0592457e5be91696a7b57e5865`. Run `npm run verify:corpus`. The command uses Git to read pinned files into temporary projects and runs 3,706 builds. It takes several minutes. No archived scripts, package hooks or generated programs run.
 
-The suite reads 1,386 single-source fixtures with header expectations. It excludes pending cases, stubs, extra source dependencies, long inputs and projects requiring external declaration checking. A clean or result header checks that the compiler accepts the source. An error header supplies the expected set of error codes, following the historical harness. Each project compiles separately using `--build --noEmit` so a syntax error in one project cannot hide another's semantic errors.
+The suite reads 1,853 single-source fixtures with header expectations. It includes 343 cases with package references to the pinned Effect or VibeLang runtime. It excludes pending cases, stubs, extra source dependencies, long inputs and projects requiring external declaration checking. A clean or result header checks that the compiler accepts the source. An error header supplies the expected set of error codes, following the historical harness. Each project compiles separately using `--build --noEmit` so a syntax error in one project cannot hide another's semantic errors.
 
-Each build must produce a build record naming its own source as the root, even when no errors occur. For 267 fixtures, archived snapshots provide exact positions, severity, order and repeated diagnostics.
+Each build must produce a build record naming its own source as the root, even when no errors occur. For 338 fixtures, archived snapshots provide exact positions, severity, order and repeated diagnostics.
 
 A seeded second pass inserts one to seven lines of blank space or Unicode comments after each header. `Corpus.lean` proves that shifting source locations this way is reversible, preserves the ordered code sequence including repetitions and composes across edits. Node passes the original traces to this model and checks every shifted file, row, column, severity and code against the new compiler output. Configuration locations must stay fixed. This is a location model. The header checks provide independent evidence about the actual diagnostic policy.
 
