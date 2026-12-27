@@ -26,3 +26,5 @@ Run `npm run verify:history` from a checkout containing commit `1ac0a8445f6577b0
 The suite exercises migration planning, forced Bun checks, TSX and Vibex platform splitting, module lookup and the match cache. Project builds use the current TypeScript compiler package. The isolated cache test transpiles the historical cache module and supplies an empty module for its unrelated Effect version check. It measures captured Map allocations instead of setting a machine-dependent latency threshold.
 
 `History.lean` models dependency closure, flag preservation, sibling naming, lookup order and repeated observations. The tests compare actual planning and lookup results with Lean for 256 graph changes and all 16,384 file-presence combinations.
+
+The loader fixtures also cover long directive lines, virtual IDs, warning isolation, source listing costs, JSX output selection, authoritative source maps, live exports and shared AST locations. The Lean comparison checks all 16 nonempty diagnostic-path visibility combinations and twelve explicit versus inferred source choices.

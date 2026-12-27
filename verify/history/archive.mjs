@@ -32,7 +32,10 @@ export function historical(path) {
 
 export function archive(folder, files) {
   const { root, write } = scratch()
-  for (const file of files) write(file + ".mjs", historical(folder + "/" + file + ".mjs"))
+  for (const file of files) {
+    const name = file === "package.json" ? file : file + ".mjs"
+    write(name, historical(folder + "/" + name))
+  }
   return file => import(pathToFileURL(join(root, file + ".mjs")))
 }
 

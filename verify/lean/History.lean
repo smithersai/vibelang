@@ -97,6 +97,38 @@ theorem observeOnce (cache key value changed) :
 theorem otherSlotStable (cache key value k) (h : k ≠ key) :
     observe cache key value k = cache k := by simp [observe, h]
 
+/-- Loader visibility after canonicalizing a diagnostic's nonempty path. -/
+def visible (own source listed globals : Bool) : Bool :=
+  own || (globals && !source && !listed)
+
+theorem isolated (listed globals : Bool) : visible false true listed globals = false := by
+  simp [visible]
+
+theorem projectWide (own source listed : Bool) :
+    visible own source listed true = true ↔ own = true ∨ (source = false ∧ listed = false) := by
+  simp [visible]
+
+/-- A missing receipt permits inference. An invalid or ambiguous explicit
+    receipt is represented by some none and must never trigger inference. -/
+def emitted (receipt : Option (Option Nat)) (siblings : List Nat) : Option Nat :=
+  match receipt with
+  | some source => source
+  | none => match siblings with
+    | [only] => some only
+    | _ => none
+
+theorem receiptWins (source : Option Nat) (siblings : List Nat) :
+    emitted (some source) siblings = source := rfl
+
+theorem noAmbiguousGuess (a b : Nat) (rest : List Nat) :
+    emitted none (a :: b :: rest) = none := rfl
+
+theorem uniqueInference (siblings : List Nat) (file : Nat) :
+    emitted none siblings = some file ↔ siblings = [file] := by
+  cases siblings with
+  | nil => simp [emitted]
+  | cons x xs => cases xs <;> simp [emitted]
+
 end History
 
 open History Lean
@@ -110,4 +142,15 @@ def main : IO Unit := do
       refresh edges changed 3 i && (!(edges i).isEmpty || (List.range 4).any fun j => (edges j).contains i)
   let selections := (List.range (2^14)).map fun mask =>
     first ((List.range 14).map fun i => mask.testBit i)
-  IO.println (Json.mkObj [("closures", toJson closures), ("selections", toJson selections)]).compress
+  let visibility := (List.range 16).map fun n =>
+    visible (n.testBit 0) (n.testBit 1) (n.testBit 2) (n.testBit 3)
+  let inference := (List.range 12).map fun n =>
+    let siblings := List.range (n % 3)
+    let receipt := match n / 3 with
+      | 0 => none
+      | 1 => some none
+      | 2 => some (some 0)
+      | _ => some (some 1)
+    emitted receipt siblings
+  IO.println (Json.mkObj [("closures", toJson closures), ("selections", toJson selections),
+    ("visibility", toJson visibility), ("inference", toJson inference)]).compress
