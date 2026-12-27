@@ -890,8 +890,9 @@ test("solution ownership respects platform case sensitivity", async (t) => {
   assert.equal(owningConfig(config, join(root, "app.ts"), new Map()), expected)
 })
 
-for (const watching of [false, true]) {
-  test("an importer retries a referenced plugin after its input is repaired " + (watching ? "with a watcher" : "while polling"), async (t) => {
+for (const [watching, localChecks] of [[false, false], [true, false], [false, true], [true, true]]) {
+  const mode = (watching ? "with a watcher" : "while polling") + (localChecks ? " with local checks" : "")
+  test("an importer retries a referenced plugin after its input is repaired " + mode, async (t) => {
     const { workspace, write, project, open, replace } = referencing(t)
     workspace.watchingFiles = watching
     project("lib", [])
@@ -905,15 +906,22 @@ for (const watching of [false, true]) {
       } }`)
     write("lib/mode.txt", "broken")
     write("lib/src/value.vibe", "export const value = TOKEN\n")
-    const text = 'import { value } from "../../lib/src/value.vibe.js"\nexport const label: number = value\n'
-    const first = await open("app/src/main.ts", text)
-    assert.deepEqual(codes(first), [])
+    // The app's project check must keep reporting FLAG while the library is broken.
+    if (localChecks) {
+      write("app/vibe.config.json", { plugins: ["./syntax.mjs"] })
+      write("app/syntax.mjs", plugin)
+    }
+    const entry = localChecks ? "app/src/main.vibe" : "app/src/main.ts"
+    const expected = localChecks ? [52525] : []
+    const text = 'import { value } from "../../lib/src/value.vibe.js"\nexport const label: number = value // FLAG\n'
+    const first = await open(entry, text)
+    assert.deepEqual(codes(first), expected)
     // Another refresh while the plugin is still failing must not make the fallback permanent.
-    assert.deepEqual(codes(await open("app/src/main.ts", text + "\n")), [])
+    assert.deepEqual(codes(await open(entry, text + "\n")), expected)
     write("lib/mode.txt", "ready")
-    const next = await open("app/src/main.ts", text + "\n\n")
+    const next = await open(entry, text + "\n\n")
     assert.equal(next.project, first.project)
-    assert.deepEqual(codes(next), [2322])
+    assert.deepEqual(codes(next), [...expected, 2322])
   })
 }
 
