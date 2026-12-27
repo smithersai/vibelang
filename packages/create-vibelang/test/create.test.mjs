@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert"
 import { spawnSync } from "node:child_process"
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { delimiter, join } from "node:path"
 import { test } from "node:test"
@@ -133,7 +133,26 @@ function checkDirectory(directory, name, command) {
 
 // Exercise real subprocess installation without contacting a registry. Each
 // shim records the cwd and arguments, and proves the template was ready first.
+test("rejects an empty directory argument before writing files", (t) => {
+  const directory = scratch(t)
+  const result = run(directory, "", "--no-install")
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /empty directory argument/)
+  assert.deepEqual(readdirSync(directory), [])
+})
+
 for (const manager of ["npm", "bun", "pnpm", "yarn"]) {
+  test(`--no-install prints the missing ${manager} install step before the build`, (t) => {
+    const directory = scratch(t)
+    const result = spawnSync(process.execPath, [create, "app", "--no-install"], {
+      cwd: directory, encoding: "utf8",
+      env: { ...process.env, npm_config_user_agent: `${manager}/99.0.0` }
+    })
+    assert.equal(result.status, 0, result.stderr)
+    assert.ok(result.stdout.includes(`cd app\n  ${manager} install\n  ${manager} run build\n  ${manager} run start`))
+    assert.doesNotMatch(result.stdout, /Installing dependencies/)
+  })
+
   test(`installs with the invoking ${manager} and prints its next steps`, (t) => {
     const directory = scratch(t)
     const bin = join(directory, "bin")

@@ -25,6 +25,7 @@ for (const arg of process.argv.slice(2)) {
   else fail(`unexpected argument ${arg}\n${usage}`)
 }
 target ??= "vibelang-app"
+if (target === "") fail("empty directory argument. Use . for the current directory.")
 const directory = resolve(target)
 const manager = packageManager()
 try {
@@ -77,7 +78,8 @@ if (install) {
 }
 
 const cdTarget = target.startsWith("-") ? `-- ${shellQuote(target)}` : shellQuote(target)
-console.log(`Next steps:\n  cd ${cdTarget}\n  ${manager} run build\n  ${manager} run start`)
+const installStep = install ? "" : `\n  ${manager} install`
+console.log(`Next steps:\n  cd ${cdTarget}${installStep}\n  ${manager} run build\n  ${manager} run start`)
 
 // packageName turns a directory name into a valid npm package name.
 function packageName(name) {

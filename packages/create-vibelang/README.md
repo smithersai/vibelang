@@ -10,4 +10,4 @@ npm run build
 npm start
 ```
 
-Pass `--no-install` to create the files and install dependencies yourself. The development starter and compiler have matching versions and can be tested together from local npm tarballs.
+With `--no-install`, the starter prints the install command to run before building. Use `.` to scaffold into the current directory if it is empty. The development starter and compiler have matching versions and can be tested together from local npm tarballs.
