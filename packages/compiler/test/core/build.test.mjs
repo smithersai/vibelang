@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { setTimeout as delay } from "node:timers/promises"
 import { TextDocument } from "vscode-languageserver-textdocument"
 import { EditorWorkspace } from "../../core/editor.mjs"
+import { checkProjectTrace } from "./project-oracle.mjs"
 
 const bin = fileURLToPath(new URL("../../bin/vibelang", import.meta.url))
 const read = (path) => readFileSync(path, "utf8")
@@ -637,4 +638,39 @@ test("project watch retries a failed transform when another source changes", asy
   writeFileSync(other, "export const other = 2")
   await until("Found 0 errors")
   assert.match(read(output), /value = 7/)
+})
+
+// #728 and #731 interact when only some members of one output set fail.
+test("a failed multi-file build preserves JS, declarations and both maps as a set", t => {
+  const dir = member(fixture(t), "snapshot", "LOCAL", "export const")
+  const config = join(dir, "tsconfig.json")
+  const plugin = join(dir, "plugin.mjs")
+  writeFileSync(plugin, read(plugin).replace("transform({source}) {",
+    'transform({source}) { if (source.includes("THROW")) throw Error("cannot project")'))
+  const files = Array.from({ length: 6 }, (_, i) => "unit" + i + ".vibe")
+  json(config, { ...JSON.parse(read(config)), files })
+  function build(value, rejected, marker = "FAULT") {
+    for (const [i, file] of files.entries()) {
+      writeFileSync(join(dir, file), "LOCAL value = " + value + (rejected.includes(i) ? " // " + marker : ""))
+    }
+    const result = check(dir, ["-b", "--force", "--pretty", "false"])
+    assert.equal(result.status, rejected.length ? 1 : 0, result.output)
+    assert.deepEqual([...result.output.matchAll(/(unit\d+\.vibe)\(1,\d+\): error TS95001/g)].map(m => m[1]),
+      rejected.map(i => files[i]), result.output)
+  }
+  const outputs = files.flatMap(name => [".js", ".js.map", ".d.ts", ".d.ts.map"].map(ext => join(dir, "out", name + ext)))
+  const snapshot = () => outputs.map(read)
+  const revision = () => Number(read(outputs[0]).match(/value = (\d+)/)[1])
+  build(1, [])
+  const before = snapshot()
+  const revisions = [revision()]
+  build(2, [0, 2, 5])
+  assert.deepEqual(snapshot(), before)
+  revisions.push(revision())
+  build(2, [1, 3, 4], "THROW")
+  assert.deepEqual(snapshot(), before)
+  revisions.push(revision())
+  build(3, [])
+  checkProjectTrace("snapshots", [...revisions, revision()])
+  for (const path of outputs.filter(path => !path.endsWith(".map"))) assert.match(read(path), /value = 3/)
 })

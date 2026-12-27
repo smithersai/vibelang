@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+import { checkProjectTrace } from "./project-oracle.mjs"
 
 const register = new URL("../../core/run-register.mjs", import.meta.url).href
 const runner = new URL("../../core/run.mjs", import.meta.url).href
@@ -531,4 +532,63 @@ test("conditional imports use current sources when separate declarations are sta
   const bad = run("src/index.ts")
   assert.notEqual(bad.status, 0)
   assert.match(bad.stderr, /TS2322/)
+})
+
+// #734: change both the first syntax the checker sees and the condition order.
+// All emitted files and declaration files deliberately disagree with the source.
+test("checked import and require edges remain independent across generated package aliases", async t => {
+  const { compileRuntime } = await import("../../core/run-project.mjs")
+  const { dir, write, run } = project(t)
+  write("tsconfig.json", JSON.stringify({
+    compilerOptions: {
+      module: "NodeNext", target: "ES2022", strict: true, skipLibCheck: true, types: [],
+      rootDir: "src", outDir: "dist", declaration: true, declarationDir: "types"
+    },
+    include: ["src"]
+  }))
+  write("src/env.d.ts", 'interface ImportMeta { url: string }\ndeclare module "node:module" { export function createRequire(url: string): (id: string) => any }')
+  const imports = {}, declarations = [], reads = [], expected = []
+  const aliases = Array.from({ length: 16 }, (_, i) => "#alias-" + ((i * 13) % 16))
+  for (const [i, alias] of aliases.entries()) {
+    const esm = "es" + i
+    const cjs = "cjs" + i
+    const modes = [
+      ["import", { types: "./types/" + esm + ".d.mts", default: "./dist/" + esm + ".mjs" }],
+      ["require", { types: "./types/" + cjs + ".d.cts", default: "./dist/" + cjs + ".cjs" }]
+    ]
+    imports[alias] = Object.fromEntries(i & 1 ? modes.reverse() : modes)
+    write("src/" + esm + ".mts", "export const v = " + (2 * i))
+    write("src/" + cjs + ".cts", "export const v = " + (2 * i + 1))
+    write("types/" + esm + ".d.mts", "export declare const v: string")
+    write("types/" + cjs + ".d.cts", "export declare const v: string")
+    write("dist/" + esm + ".mjs", 'export const v = "stale"')
+    write("dist/" + cjs + ".cjs", 'exports.v = "stale"')
+    const from = 'import { v as e' + i + ' } from "' + alias + '"'
+    const require = 'import r' + i + ' = require("' + alias + '")'
+    declarations.push(...(i & 2 ? [from, require] : [require, from]))
+    reads.push(i & 4 ? '(await import(String("' + alias + '"))).v' : "e" + i,
+      i & 8 ? 'req("' + alias + '").v' : "r" + i + ".v")
+    expected.push(2 * i, 2 * i + 1)
+  }
+  write("package.json", JSON.stringify({ type: "module", imports }))
+  write("src/index.mts", [
+    'import { createRequire } from "node:module"', ...declarations,
+    "const req = createRequire(import.meta.url)",
+    "const values: number[] = [" + reads.join(",") + "]",
+    "console.log(JSON.stringify(values))"
+  ].join("\n"))
+  for (const viaCLI of [false, true]) {
+    const result = run("src/index.mts", [], viaCLI)
+    assert.equal(result.status, 0, result.stderr)
+    const observed = JSON.parse(result.stdout)
+    assert.deepEqual(observed, expected)
+    if (viaCLI) checkProjectTrace("aliases", observed)
+  }
+  const entry = join(dir, "src/index.mts")
+  const outputs = compileRuntime(join(dir, "tsconfig.json"), [], [entry])
+  const edges = outputs.get(entry).imports
+  for (const [i, alias] of aliases.entries()) {
+    assert.equal(edges.import.get(alias), join(dir, "src/es" + i + ".mts"))
+    assert.equal(edges.require.get(alias), join(dir, "src/cjs" + i + ".cts"))
+  }
 })

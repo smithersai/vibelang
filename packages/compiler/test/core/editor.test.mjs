@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { TextDocument } from "vscode-languageserver-textdocument"
 import { createProtocolConnection, DocumentHighlightKind, FileChangeType, StreamMessageReader, StreamMessageWriter, SymbolKind } from "vscode-languageserver/node"
 import { EditorWorkspace } from "../../core/editor.mjs"
+import { checkProjectTrace } from "./project-oracle.mjs"
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), "vibe-editor-"))
@@ -915,3 +916,31 @@ for (const watching of [false, true]) {
     assert.deepEqual(codes(next), [2322])
   })
 }
+
+test("#737 referenced source and declaration consumers remain independent across edits", async t => {
+  const { write, project, open } = referencing(t)
+  project("lib", [])
+  project("live", ["lib"])
+  project("built", ["lib"], { options: { disableSourceOfProjectReferenceRedirect: true } })
+  const source = write("lib/src/value.ts", "export const value = 0")
+  const built = write("lib/dist/value.d.ts", "export declare const value: number")
+  const text = 'import { value } from "../../lib/src/value.js"\nexport const count: number = value\n'
+  const consumers = [await open("live/src/main.ts", text), await open("built/src/main.ts", text)]
+  const edits = []
+  // Sweep both independent state bits in both query orders without restarting
+  // the workspace. The last consumer queried must not contaminate the next one.
+  for (let i = 0; i < 8; i++) {
+    const isString = [Boolean(i & 1), Boolean(i & 2)]
+    write("lib/src/value.ts", "export const value = " + (isString[0] ? '"text"' : i))
+    write("lib/dist/value.d.ts", "export declare const value: " + (isString[1] ? "string" : "number"))
+    const observed = []
+    for (const index of i & 4 ? [1, 0] : [0, 1]) {
+      const errors = codes(consumers[index])
+      observed[index] = errors.length
+      assert.deepEqual(errors, isString[index] ? [2322] : [], "iteration " + i)
+      assert.equal(target(consumers[index], "= value", 3).path, index === 0 ? source : built)
+    }
+    edits.push(observed)
+  }
+  checkProjectTrace("edits", edits)
+})
