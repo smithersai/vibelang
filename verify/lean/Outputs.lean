@@ -44,6 +44,24 @@ theorem jsxOnlyUnderPreserve (mode : Mode) :
     suffix mode = ".jsx" ↔ mode = .preserve := by
   cases mode <;> simp [suffix]
 
+/-- Bun's literal and percent-encoded paths must not share an entry.
+    A pair of distinct IDs also models the view and directory index. -/
+def load (table : Bool → Nat) (key : Bool) (value : Nat) : Bool → Nat :=
+  fun k => if k = key then value else table k
+
+def loadBoth (reverse : Bool) (a b : Nat) : Bool → Nat :=
+  if reverse then load (load (fun _ => 0) true b) false a
+  else load (load (fun _ => 0) false a) true b
+
+theorem independentTargets (reverse : Bool) (a b : Nat) :
+    loadBoth reverse a b false = a ∧ loadBoth reverse a b true = b := by
+  cases reverse <;> simp [loadBoth, load]
+
+theorem loadOrderIrrelevant (a b : Nat) :
+    loadBoth false a b = loadBoth true a b := by
+  funext key
+  cases key <;> rfl
+
 end NativeOutputs
 
 open NativeOutputs Lean
@@ -56,5 +74,11 @@ def main : IO Unit := do
   let edges := [0, 0, 0, 1, 1, 1, 1, 1, 1, 1]
   let counts := [0, 1].map fun changed => (affected edges changed).length
   let names := [Mode.preserve, .react, .reactNative].map suffix
-  IO.println (Json.mkObj [("previous", toJson previous), ("attempts", toJson attempts),
+  let collisions := (List.range 8).map fun i =>
+    [false, true].map (loadBoth (i.testBit 0) (2*i) (2*i+1))
+  let preload := (List.range 12).map fun i =>
+    let value := if i.testBit 0 then 19 else 7
+    [false, false, true, true, false, false, false].map (loadBoth false value (2*value))
+  IO.println (Json.mkObj [("collisions", toJson collisions), ("preload", toJson preload),
+    ("previous", toJson previous), ("attempts", toJson attempts),
     ("affected", toJson counts), ("suffixes", toJson names)]).compress
