@@ -41,8 +41,8 @@ node run.mjs
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `--trials N` | `10` | Timed runs per loop. |
-| `--warmup N` | `2` | Untimed runs per loop before the timed runs. |
+| `--trials N` | `10` | Timed runs per loop. Use an integer of at least 1. |
+| `--warmup N` | `2` | Untimed runs per loop. Use an integer of at least 0. |
 | `--cpu N` | none | Runs each loop under `taskset -c N` (Linux). |
 | `--commit ID` | none | Records the source commit of a compiler built from a checkout. |
 | `--out FILE` | `results.json` | Where the results go. |
@@ -50,7 +50,7 @@ node run.mjs
 
 To time a compiler built from a source checkout, set `VIBELANG` to its binary, as in `VIBELANG=/path/to/vibelang node run.mjs --commit <id>`. The runtime and Effect still come from `node_modules`.
 
-After a rerun, paste the printed rows into the docs table and update the versions and machine it states. `bun test runtime-cost-benchmark.test.mjs` in `docs/tools` fails until the page matches `results.json`, and until the run used the Effect version that `packages/runtime/package.json` pins.
+New runs check the installed Effect and VibeLang runtime versions against this benchmark’s `package.json`. After a rerun, update the table and run details on the docs page and in this README. Run `node --test runtime-cost-benchmark.test.mjs` in `docs/tools` to check the recorded timings and published figures.
 
 ## Committed results
 
