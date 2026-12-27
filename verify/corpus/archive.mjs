@@ -29,7 +29,7 @@ function sources() {
     paths.get(name)[file] = id
   }
   const files = [...paths].filter(([name, entry]) => !excluded.has(name) &&
-    entry["main.vibe"] && entry["tsconfig.json"] && Object.keys(entry).length === (entry["package.json"] ? 3 : 2))
+    entry["main.vibe"] && entry["tsconfig.json"] && Object.keys(entry).every(path => /^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(path)))
   const ids = [...new Set(files.flatMap(([name, entry]) => [...Object.values(entry), snapshots.get(name), messages.get(name)].filter(Boolean)))]
   const response = git(["cat-file", "--batch"], ids.join("\n") + "\n")
   let offset = 0
@@ -45,25 +45,42 @@ function sources() {
   }
   assert.equal(offset, response.length)
   return files.map(([name, entry]) => ({
+    siblings: Object.entries(entry).filter(([file]) => !file.endsWith(".json") && file !== "main.vibe")
+      .map(([file, id]) => [file, blobs.get(id)]),
     name, metadata: blobs.get(entry["package.json"]), snapshot: blobs.get(snapshots.get(name)),
     messages: blobs.get(messages.get(name))?.split("\n").map(line => line.trim()).filter(Boolean) ?? [],
     source: blobs.get(entry["main.vibe"]), config: blobs.get(entry["tsconfig.json"])
   }))
 }
 
-// Only single-source projects with no dependencies beyond the pinned runtime
-// and Effect. Do not remap sibling or third-party imports to unrelated files.
+// Limit references to pinned packages and flat, declared sibling inputs.
+// Compiler-generated forms can include imports TypeScript does not recognize.
+function references(source) {
+  if (source.length > 4096 || /\/\/\/.*reference|declare global|module ['"]/.test(source)) return
+  const { importedFiles, referencedFiles, typeReferenceDirectives } = ts.preProcessFile(source, true, true)
+  if (referencedFiles.length || typeReferenceDirectives.length) return
+  const imports = importedFiles.map(item => item.fileName)
+  for (const [, spec] of source.matchAll(/\b(?:from|import|require)\s*\(?\s*["']([^"']+)["']/g)) imports.push(spec)
+  return imports
+}
+
 // The historical harness treats the expected codes as a set, independently
 // of any repeated codes in the first line.
 export function fixtures() {
   const cases = []
-  for (const { name, source, config, metadata, snapshot, messages } of sources()) {
-    if (source.length > 4096 || /\/\/\/.*reference|declare global|module ['"]/.test(source)) continue
-    const { importedFiles, referencedFiles, typeReferenceDirectives } = ts.preProcessFile(source, true, true)
-    if (referencedFiles.length || typeReferenceDirectives.length) continue
-    const packages = importedFiles.map(item => item.fileName)
-    // Include export-star-as and directive forms that TypeScript's scanner misses.
-    for (const [, spec] of source.matchAll(/\b(?:from|import|require)\s*\(?\s*["']([^"']+)["']/g)) packages.push(spec)
+  for (const { name, source, config, metadata, snapshot, messages, siblings } of sources()) {
+    const refs = [source, ...siblings.map(([, text]) => text)].map(references)
+    if (refs.some(items => !items)) continue
+    const imports = refs.flat()
+    const local = new Set()
+    for (const [file] of siblings) {
+      local.add("./" + file)
+      const stem = "./" + file.replace(/\.(?:tsx?|vibex?)$/, "")
+      local.add(stem)
+      local.add(stem + ".js")
+      local.add(stem + ".jsx")
+    }
+    const packages = imports.filter(spec => !local.has(spec))
     if (packages.some(spec => !/^(?:effect|vibelang-runtime)(?:\/[a-zA-Z0-9_-]+)*$/.test(spec))) continue
     const header = source.split("\n", 1)[0].trim()
     const failing = /^\/\/ expect: ([A-Z]+\d+(?: +[A-Z]+\d+)*)$/.exec(header)
@@ -74,6 +91,11 @@ export function fixtures() {
       pkg = metadata ? JSON.parse(metadata) : { type: "module", name }
     } catch { continue }
     if (Object.keys(parsed).some(key => !["compilerOptions", "include", "files", "vibe"].includes(key))) continue
+    if (siblings.length) {
+      const expected = ["main.vibe", ...siblings.map(([file]) => file)].sort()
+      if (!Array.isArray(parsed.files) || parsed.include || parsed.files.some(file => typeof file !== "string")) continue
+      if (parsed.files.map(file => file.replace(/^\.\//, "")).sort().join("\n") !== expected.join("\n")) continue
+    }
     const { compilerOptions } = parsed
     if (compilerOptions?.skipLibCheck !== true || (compilerOptions.outDir && !["out", "./out"].includes(compilerOptions.outDir))) continue
     // Keep all line numbers in the archived configuration, including those
@@ -82,7 +104,7 @@ export function fixtures() {
     assert.deepEqual(JSON.parse(options), {
       ...parsed, compilerOptions: { ...compilerOptions, preserveSymlinks: true }
     })
-    cases.push({ name, source, usesPackage: packages.length > 0, snapshot, messages, options, pkg: { type: pkg.type, name: pkg.name },
+    cases.push({ name, source, siblings, usesPackage: packages.length > 0, snapshot, messages, options, pkg: { type: pkg.type, name: pkg.name },
       expected: failing ? [...new Set(failing[1].split(/ +/))].sort() : [] })
   }
   return cases

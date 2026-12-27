@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url"
 import { project } from "../native/compiler.mjs"
 import { fixtures } from "./archive.mjs"
 
+const projects = fixtures()
+
 function diagnostics(text, messages = new Map()) {
   let current
   const files = new Map()
@@ -15,7 +17,7 @@ function diagnostics(text, messages = new Map()) {
       current?.push(line)
       continue
     }
-    const found = /^([^/]+)\/(main\.vibe|tsconfig\.json)\((\d+),(\d+)\): (error|warning) ([A-Za-z]+\d+): /.exec(line.replaceAll("\\", "/"))
+    const found = /^([^/]+)\/([a-zA-Z0-9_.-]+\.(?:vibex?|tsx?)|tsconfig\.json)\((\d+),(\d+)\): (error|warning) ([A-Za-z]+\d+): /.exec(line.replaceAll("\\", "/"))
     assert.ok(found, line)
     const [, name, file, row, column, level, code] = found
     if (!messages.has(name)) messages.set(name, [])
@@ -56,17 +58,18 @@ test("diagnostic parsing retains duplicate errors and file identity across platf
 // semantic pass, so a single project containing all files masks diagnostics.
 function compile(t, batch) {
   const { root, write } = project(t)
-  const files = []
-  for (const { name, source, options, pkg, delta, padding } of batch) {
+  const roots = new Map()
+  for (const { name, source, siblings, options, pkg, delta, padding } of batch) {
     for (const [folder, text] of [[name, source], ["shift-" + name, source.replace("\n", "\n" + padding.repeat(delta))]]) {
+      for (const [file, content] of siblings) write(folder + "/" + file, content)
       write(folder + "/main.vibe", text)
       write(folder + "/tsconfig.json", options)
       write(folder + "/package.json", pkg)
-      files.push(folder)
+      roots.set(folder, ["main.vibe", ...siblings.map(([file]) => file)])
     }
   }
   const result = spawnSync(process.env.VIBELANG_ARCHIVED_COMPILER,
-    ["--build", ...files, "--pretty", "false", "--noEmit"],
+    ["--build", ...roots.keys(), "--pretty", "false", "--noEmit"],
     { cwd: root, encoding: "utf8", timeout: 120000, maxBuffer: 4 << 20 })
   assert.ifError(result.error)
   const text = result.stdout + result.stderr
@@ -74,29 +77,48 @@ function compile(t, batch) {
   const events = diagnostics(text, messages)
   const hasErrors = [...events.values()].some(rows => rows.some(e => e.level === "error"))
   assert.ok(hasErrors ? [1, 2].includes(result.status) : result.status === 0, text)
-  for (const name of events.keys()) assert.ok(files.includes(name), name)
+  for (const name of events.keys()) assert.ok(roots.has(name), name)
   // The absence of errors alone does not establish that a clean input was
-  // attempted. Each isolated build must name its own file as the project root.
-  for (const name of files) {
+  // attempted. Each isolated build must record all of its source roots.
+  for (const [name, files] of roots) {
     const emitted = join(root, name, "out", "tsconfig.tsbuildinfo")
     const path = existsSync(emitted) ? emitted : join(root, name, "tsconfig.tsbuildinfo")
     const info = JSON.parse(readFileSync(path, "utf8"))
-    assert.deepEqual(info.root.map(file => resolve(dirname(path), file)), [join(root, name, "main.vibe")], name)
+    const observed = info.root.map(file => resolve(dirname(path), file)).sort()
+    assert.deepEqual(observed, files.map(file => join(root, name, file)).sort(), name)
   }
   return { events, messages }
 }
 
+// TS5056 checks output collisions. A no-emit build cannot trigger it.
+test("Vibe and Vibex siblings cannot overwrite the same output", t => {
+  const collisions = projects.filter(item => item.expected.includes("TS5056"))
+  assert.deepEqual(collisions.map(item => item.name), ["vibex-collision.fail"])
+  const [{ source, options, pkg, siblings }] = collisions
+  const { root, write, build } = project(t)
+  write("package.json", pkg)
+  write("tsconfig.json", options)
+  write("main.vibe", source)
+  for (const [file, text] of siblings) write(file, text)
+  const result = build()
+  assert.ok([1, 2].includes(result.status), result.output)
+  assert.match(result.output.replaceAll("\\", "/"), /error TS5056: .*App\.js/)
+  assert.equal(existsSync(join(root, "out", "App.js")), false)
+})
+
 test("independent release projects preserve the diagnostic codes and line-shifted locations", async t => {
   let seed = 0x1234abcd
-  const cases = fixtures().map(item => {
+  const cases = projects.filter(item => !item.expected.includes("TS5056")).map(item => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     return { ...item, delta: (seed % 7) + 1, padding: seed & 256 ? "// λ\r\n" : "\n" }
   })
   const records = []
   const mismatches = []
-  assert.equal(cases.length, 1853)
-  assert.equal(cases.filter(item => item.usesPackage).length, 343)
-  assert.equal(cases.filter(item => item.snapshot).length, 338)
+  assert.equal(cases.length, 1929)
+  assert.equal(cases.filter(item => item.siblings.length).length, 76)
+  assert.equal(cases.reduce((n, item) => n + item.siblings.length, 0), 77)
+  assert.equal(cases.filter(item => item.usesPackage).length, 385)
+  assert.equal(cases.filter(item => item.snapshot).length, 350)
   assert.equal(cases.filter(item => item.messages.length).length, 192)
   assert.equal(cases.reduce((sum, item) => sum + item.messages.length, 0), 491)
   const start = performance.now()
