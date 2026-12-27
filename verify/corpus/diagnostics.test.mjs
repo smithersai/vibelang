@@ -7,24 +7,45 @@ import { fileURLToPath } from "node:url"
 import { project } from "../native/compiler.mjs"
 import { fixtures } from "./archive.mjs"
 
-function diagnostics(text) {
+function diagnostics(text, messages = new Map()) {
+  let current
   const files = new Map()
   for (const line of text.split("\n")) {
-    if (!/^(?:.*\(\d+,\d+\): )?(?:error|warning) [A-Za-z]+\d+: /.test(line)) continue
+    if (!/^(?:.*\(\d+,\d+\): )?(?:error|warning) [A-Za-z]+\d+: /.test(line)) {
+      current?.push(line)
+      continue
+    }
     const found = /^([^/]+)\/(main\.vibe|tsconfig\.json)\((\d+),(\d+)\): (error|warning) ([A-Za-z]+\d+): /.exec(line.replaceAll("\\", "/"))
     assert.ok(found, line)
     const [, name, file, row, column, level, code] = found
+    if (!messages.has(name)) messages.set(name, [])
+    current = messages.get(name)
+    current.push(line.slice(name.length + 1))
     if (!files.has(name)) files.set(name, [])
     files.get(name).push({ file, row: Number(row), column: Number(column), level, code })
   }
   return files
 }
 
+// The historical messages pin both the primary diagnostic location and, in
+// durable-keys.fail, the location of another declaration in the advice.
+function shiftMessage(line, delta) {
+  return line.replace(/\b(main\.vibe[:(])(\d+)/g, (_, prefix, row) => prefix + (Number(row) + delta))
+}
+
+test("source padding shifts primary and related locations, keeping options and numbers intact", () => {
+  const line = "main.vibe(2,7) mentions main.vibe:14 and tsconfig.json(1,3): error EK0403"
+  assert.equal(shiftMessage(line, 5), "main.vibe(7,7) mentions main.vibe:19 and tsconfig.json(1,3): error EK0403")
+})
+
 test("diagnostic parsing retains duplicate errors and file identity across platform separators", () => {
   const first = "a/main.vibe(2,7): error EK0104: first"
   const second = "b\\main.vibe(2,7): error EK0104: second"
   const warning = "a/tsconfig.json(1,3): warning EK3009: option"
-  const parsed = diagnostics([first, second, first, warning].join("\r\n"))
+  const messages = new Map()
+  const parsed = diagnostics([first, second, "  advice", first, warning].join("\r\n"), messages)
+  assert.ok(messages.get("b").join("\n").includes("  advice"))
+  assert.ok(!messages.get("a").join("\n").includes("  advice"))
   const event = { file: "main.vibe", row: 2, column: 7, level: "error", code: "EK0104" }
   const option = { file: "tsconfig.json", row: 1, column: 3, level: "warning", code: "EK3009" }
   assert.deepEqual([...parsed], [["a", [event, event, option]], ["b", [event]]])
@@ -49,7 +70,8 @@ function compile(t, batch) {
     { cwd: root, encoding: "utf8", timeout: 120000, maxBuffer: 4 << 20 })
   assert.ifError(result.error)
   const text = result.stdout + result.stderr
-  const events = diagnostics(text)
+  const messages = new Map()
+  const events = diagnostics(text, messages)
   const hasErrors = [...events.values()].some(rows => rows.some(e => e.level === "error"))
   assert.ok(hasErrors ? [1, 2].includes(result.status) : result.status === 0, text)
   for (const name of events.keys()) assert.ok(files.includes(name), name)
@@ -61,7 +83,7 @@ function compile(t, batch) {
     const info = JSON.parse(readFileSync(path, "utf8"))
     assert.deepEqual(info.root.map(file => resolve(dirname(path), file)), [join(root, name, "main.vibe")], name)
   }
-  return events
+  return { events, messages }
 }
 
 test("independent release projects preserve the diagnostic codes and line-shifted locations", async t => {
@@ -75,12 +97,19 @@ test("independent release projects preserve the diagnostic codes and line-shifte
   assert.equal(cases.length, 1853)
   assert.equal(cases.filter(item => item.usesPackage).length, 343)
   assert.equal(cases.filter(item => item.snapshot).length, 338)
+  assert.equal(cases.filter(item => item.messages.length).length, 192)
+  assert.equal(cases.reduce((sum, item) => sum + item.messages.length, 0), 491)
   const start = performance.now()
   for (let i = 0; i < cases.length; i += 16) {
     const batch = cases.slice(i, i + 16)
     await t.test(batch[0].name + " through " + batch.at(-1).name, t => {
-      const events = compile(t, batch)
-      for (const { name, expected, delta, snapshot } of batch) {
+      const { events, messages } = compile(t, batch)
+      for (const { name, expected, delta, snapshot, messages: advice } of batch) {
+        for (const line of advice) {
+          const shiftedLine = shiftMessage(line, delta)
+          assert.ok(messages.get(name)?.join("\n").includes(line), name + " missing " + line)
+          assert.ok(messages.get("shift-" + name)?.join("\n").includes(shiftedLine), name + " missing shifted advice " + shiftedLine)
+        }
         const original = events.get(name) ?? []
         const shifted = events.get("shift-" + name) ?? []
         const codes = [...new Set(original.filter(e => e.level === "error").map(e => e.code))].sort()
