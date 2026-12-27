@@ -256,6 +256,26 @@ theorem boundedChunks (head limit used : Nat) (args : List Nat)
     · simp only [List.forall_mem_cons]
       exact ⟨fits, ih _ (each arg (by simp)) tail⟩
 
+/-- One candidate file can change spelling only when its rename is recorded.
+    The remaining booleans refer to differences from the public baseline. -/
+def acceptPack (rename recorded declaration native reordered condition target : Bool) :=
+  (!rename || recorded) && !(declaration || native || reordered || condition || target)
+
+theorem acceptedRenameRecorded (recorded d n r c t : Bool)
+    (ok : acceptPack true recorded d n r c t = true) :
+    recorded = true ∧ d = false ∧ n = false ∧ r = false ∧ c = false ∧ t = false := by
+  simpa [acceptPack, and_assoc] using ok
+
+/-- For a broad wildcard and one generated companion, an author's file or
+    explicit key takes precedence over the companion exclusion. -/
+def excludeCompanion (file explicit foreignOwner outside : Bool) :=
+  !(file || explicit || foreignOwner || outside)
+
+theorem authoredEntriesStayPublic (file explicit foreignOwner outside : Bool)
+    (authored : file = true ∨ explicit = true) :
+    excludeCompanion file explicit foreignOwner outside = false := by
+  rcases authored with h | h <;> simp [excludeCompanion, h]
+
 end History
 
 open History Lean
@@ -305,7 +325,14 @@ def main : IO Unit := do
     replaceReceipt (acc.headD 0) entry :: acc) []).reverse
   let sizes := (List.range 32).map fun n =>
     chunks 5 (8+4*(n+1)) 5 ([3,4,1,2,4].map fun width => 3 + width * (n+1))
-  IO.println (Json.mkObj [("chunks", toJson sizes), ("firstFailure", toJson (firstFailure [7,3,0])),
+  let packs := (List.range 128).map fun n =>
+    acceptPack (n.testBit 0) (n.testBit 1) (n.testBit 2) (n.testBit 3)
+      (n.testBit 4) (n.testBit 5) (n.testBit 6)
+  let exclusions := (List.range 32).map fun n =>
+    [n.testBit 2, false].map fun explicit =>
+      excludeCompanion (n.testBit 1) explicit (n.testBit 3) (n.testBit 4)
+  IO.println (Json.mkObj [("pack", toJson packs), ("privateOutputs", toJson exclusions),
+    ("chunks", toJson sizes), ("firstFailure", toJson (firstFailure [7,3,0])),
     ("receipts", toJson receipts), ("severity", toJson severities), ("finished", toJson completed),
     ("added", toJson added), ("sourceChoices", toJson sourceChoices), ("mocks", toJson mocks),
     ("redirects", toJson redirects), ("removals", toJson removals),
