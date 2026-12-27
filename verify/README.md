@@ -14,7 +14,7 @@ To repeat just one comparison suite, use `VIBELANG_CHECK_PROJECT_PROOF=1 npm tes
 
 ## What the comparisons establish
 
-* `Project.lean` checks a model of diagnostic identity, publication of complete builds, independent import and require bindings, and project reference redirects. The Node fixtures compare counts, output revisions, loaded values and diagnostic results to model traces.
+* `Project.lean` checks a model of diagnostic identity, publication of complete builds, independent import and require bindings, extension rules, project reference redirects, import observation and case-sensitive ownership. The Node fixtures compare counts, output revisions, loaded values, diagnostic codes, dependency reloads and file ownership to model traces.
 * `SourceMap.lean` models insertion bias, bounds and round trips for copied text. The compiler tests compare both directions and range biases over 81 replacement size pairs. Packed CommonJS and ESM consumers also type-check and execute a plugin.
 * `Starter.lean` checks a model of directory handling, escaping, naming, metadata and installation steps. The kernel also checks the text of the starter README. The Node suite compares the projected decisions to the same expectations used for real CLI runs.
 

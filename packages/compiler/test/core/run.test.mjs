@@ -592,3 +592,119 @@ test("checked import and require edges remain independent across generated packa
     assert.equal(edges.require.get(alias), join(dir, "src/cjs" + i + ".cts"))
   }
 })
+
+test("#734 runtime validation preserves authored TypeScript extension rules", async t => {
+  const { compileRuntime } = await import("../../core/run-project.mjs")
+  const { dir, write } = project(t)
+  const entry = join(dir, "src/index.mts")
+  const config = join(dir, "tsconfig.json")
+  write("package.json", '{"type":"module","imports":{"#lib/*":"./src/*"}}')
+  write("src/value.ts", "export const value: number = 7")
+  const decisions = []
+  // Absence and an explicit false are distinct TypeScript settings.
+  for (const rewriteRelativeImportExtensions of [undefined, false, true]) {
+    for (const allowImportingTsExtensions of [undefined, false, true]) {
+      const compilerOptions = {
+        module: "NodeNext", noEmit: true, noEmitOnError: true, rootDir: "src", outDir: "dist",
+        lib: ["ES5"], types: [], strict: true, skipLibCheck: true,
+        rewriteRelativeImportExtensions, allowImportingTsExtensions
+      }
+      write("tsconfig.json", JSON.stringify({ compilerOptions, include: ["src"] }))
+      for (const alias of [false, true]) {
+        const specifier = (alias ? "#lib/" : "./") + "value.ts"
+        write("src/index.mts", 'import { value } from "' + specifier + '"; export const result = value')
+        const expected = rewriteRelativeImportExtensions
+          ? (alias ? 2877 : 0)
+          : (allowImportingTsExtensions ? 0 : 5097)
+        let code = 0
+        try {
+          const output = compileRuntime(config, [], [entry])
+          assert.ok(output.has(entry))
+        } catch (error) {
+          if (error.code !== "ERR_VIBELANG_COMPILE") throw error
+          const diagnostics = Array.from(error.message.matchAll(/error TS(\d+)/g), m => Number(m[1]))
+          assert.equal(diagnostics.length, 1, error.message)
+          code = diagnostics[0]
+        }
+        assert.equal(code, expected, JSON.stringify({ compilerOptions, specifier }))
+        decisions.push(code)
+      }
+    }
+  }
+  checkProjectTrace("extensions", decisions)
+})
+
+test("runtime selects the owning project per file within one source directory", async t => {
+  const { owningConfig } = await import("../../core/project.mjs")
+  const { dir, write, run } = project(t)
+  const config = join(dir, "tsconfig.json")
+  const groups = [[], [], []]
+  const entries = Array.from({ length: 24 }, (_, i) => {
+    const file = "src/task" + i + (i % 2 ? ".vibe" : ".ts")
+    groups[i % 3].push(file)
+    write(file, 'import { value } from "@value"; export const result = value')
+    return file
+  })
+  const references = groups.map((files, i) => {
+    const target = "src/value" + i + ".ts"
+    write(target, "export const value = " + i)
+    const path = "tsconfig." + i + ".json"
+    write(path, JSON.stringify({
+      compilerOptions: {
+        module: "NodeNext", strict: true, composite: true, types: [], lib: ["ES5"],
+        paths: { "@value": ["./" + target] }
+      },
+      files: [...files, target]
+    }))
+    return { path }
+  })
+  write("tsconfig.json", JSON.stringify({ files: [], references }))
+  const inputs = new Map()
+  for (const [i, file] of entries.entries()) {
+    assert.equal(owningConfig(config, join(dir, file), inputs), join(dir, references[i % 3].path))
+  }
+  assert.equal(inputs.size, groups.length + 1)
+  write("start.mjs", "const results = [];\n" + entries.map(file =>
+    'results.push((await import("./' + file + '")).result)').join("\n") +
+    "\nconsole.log(JSON.stringify(results))")
+  const result = run("start.mjs", [], true)
+  assert.equal(result.status, 0, result.stderr)
+  const values = JSON.parse(result.stdout)
+  assert.deepEqual(values, entries.map((_, i) => i % 3))
+  checkProjectTrace("owners", values)
+})
+
+test("runtime emits outside the build root only after checking authored diagnostics", async t => {
+  const { compileRuntime } = await import("../../core/run-project.mjs")
+  const { dir, write } = project(t)
+  const entry = join(dir, "scripts/task.ts")
+  const config = join(dir, "tsconfig.json")
+  const decisions = []
+  write("src/index.ts", "export const value = 1")
+  for (const noEmitOnError of [false, true]) {
+    for (const include of ["src", "missing"]) {
+      write("tsconfig.json", JSON.stringify({
+        compilerOptions: {
+          module: "NodeNext", rootDir: "src", outDir: "dist", noEmitOnError,
+          lib: ["ES5"], types: [], strict: true, skipLibCheck: true
+        },
+        include: [include]
+      }))
+      for (const type of ["number", "string"]) {
+        write("scripts/task.ts", "export const n: " + type + " = 42")
+        const compile = () => compileRuntime(config, [], [entry])
+        if (type === "number") {
+          const output = compile().get(entry)
+          assert.match(output?.source, /n = 42/)
+          decisions.push(true)
+        } else {
+          assert.throws(compile, { code: "ERR_VIBELANG_COMPILE", message: /TS2322/ })
+          decisions.push(false)
+        }
+        assert.equal(existsSync(join(dir, "dist")), false)
+        assert.equal(existsSync(join(dir, "scripts/task.js")), false)
+      }
+    }
+  }
+  checkProjectTrace("emitted", decisions)
+})

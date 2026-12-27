@@ -944,3 +944,57 @@ test("#737 referenced source and declaration consumers remain independent across
   }
   checkProjectTrace("edits", edits)
 })
+
+test("#737 failed local imports remain reloadable at every dependency depth", async t => {
+  const { workspace, write } = referencing(t)
+  const watch = []
+  for (const broken of ['export default {', 'throw Error("invalid setup"); export default {}']) {
+    for (let depth = 1; depth <= 8; depth++) {
+      const base = "plugins/" + watch.length + "/"
+      const config = write(base + "vibe.config.json", { plugins: ["./0.mjs"] })
+      for (let i = 0; i < depth; i++) {
+        write(base + i + ".mjs", 'export { default } from "./' + (i + 1) + '.mjs"')
+      }
+      const target = base + depth + ".mjs"
+      write(target, broken)
+      await assert.rejects(workspace.loadPlugins(config), broken.startsWith("throw") ? /invalid setup/ : SyntaxError)
+      const change = path => workspace.handleWatchedFiles([
+        { uri: pathToFileURL(path).href, type: FileChangeType.Changed }
+      ])
+      const unrelated = change(write(base + "other.mjs", "export default {}"))
+      const repaired = change(write(target, 'export default {name:"fixed", forms:[], transform(){return {edits:[]}}}'))
+      assert.deepEqual([unrelated, repaired], [false, true])
+      watch.push([unrelated, repaired])
+      const [{ plugin }] = await workspace.loadPlugins(config)
+      assert.equal(plugin.name, "fixed")
+      const [again] = await workspace.loadPlugins(config)
+      assert.equal(again.plugin, plugin, "unchanged dependencies reuse the module")
+    }
+  }
+  checkProjectTrace("watch", watch)
+})
+
+test("#737 solution lookup reuses canonical inputs for generated case variants", async t => {
+  const { owningConfig } = await import("../../core/project.mjs")
+  const ts = (await import("typescript")).default
+  const { workspace, root, write } = referencing(t)
+  const config = write("tsconfig.json", { files: [], references: [{ path: "./tsconfig.app.json" }] })
+  const app = write("tsconfig.app.json", { files: ["ABCDEF.ts", "ABCDEF.vibe"] })
+  const inputs = new Map()
+  const decisions = []
+  for (const extension of [".ts", ".vibe"]) {
+    write("ABCDEF" + extension, "export const n = 1")
+  }
+  for (let mask = 0; mask < 64; mask++) {
+    const name = [..."ABCDEF"].map((c, i) => mask & (1 << i) ? c.toLowerCase() : c).join("")
+    for (const extension of [".ts", ".vibe"]) {
+      const file = join(root, name + extension)
+      const owner = owningConfig(config, file, inputs)
+      assert.equal(owner, mask && ts.sys.useCaseSensitiveFileNames ? config : app)
+      assert.equal(workspace.describe(file).tsconfig, owner)
+      decisions.push(owner === app)
+    }
+  }
+  assert.equal(inputs.size, 2, "no extra config entries for alternate spellings")
+  checkProjectTrace(ts.sys.useCaseSensitiveFileNames ? "sensitive" : "folded", decisions)
+})
