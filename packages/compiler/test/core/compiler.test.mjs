@@ -310,7 +310,7 @@ test("transformSource attributes null edits, non-array diagnostics, and handles 
   assert.equal(unchanged.originalPosition(3), 3)
 })
 
-test("isEditableSpan binary search matches brute-force span oracle across randomized multi-stage edits", () => {
+test("position and editable-span lookups match a linear oracle across randomized multi-stage edits", () => {
   // Deterministic PRNG (mulberry32) so failures are 100% reproducible.
   let seed = 0x517cc1b7
   const nextInt = (max) => {
@@ -345,6 +345,20 @@ test("isEditableSpan binary search matches brute-force span oracle across random
     }
     return {
       source,
+      project(offset, atEnd, reverse) {
+        const size = reverse ? source.length : original.length
+        let p = Math.min(size, Math.max(0, offset))
+        const [lo, hi, out, limit] = reverse
+          ? ["start", "end", "original", "originalEnd"]
+          : ["original", "originalEnd", "start", "end"]
+        for (const spans of reverse ? stages.toReversed() : stages) {
+          const span = spans.find(part => atEnd ? p <= part[hi] : p < part[hi])
+          if (!span) p = spans.at(-1)[limit]
+          else if (span.unchanged) p += span[out] - span[lo]
+          else p = atEnd ? span[limit] : span[out]
+        }
+        return p
+      },
       isEditableSpan(start, length) {
         if (start < 0 || length < 0 || start + length > source.length) return false
         for (let i = stages.length - 1; i >= 0; i--) {
@@ -382,13 +396,34 @@ test("isEditableSpan binary search matches brute-force span oracle across random
     const actual = transformSource("fuzz.ts", original, plugins)
     const oracle = referenceStages(original, stageEdits)
     assert.equal(actual.source, oracle.source)
+    for (const atEnd of [false, true]) {
+      for (const reverse of [false, true]) {
+        const size = reverse ? actual.source.length : original.length
+        const map = reverse ? actual.originalPosition : actual.generatedPosition
+        let previous = 0
+        for (let offset = -1; offset <= size + 1; offset++) {
+          const current = map(offset, atEnd)
+          const label = `trial=${trial} reverse=${reverse} atEnd=${atEnd} offset=${offset}`
+          assert.equal(current, oracle.project(offset, atEnd, reverse), label)
+          assert.ok(previous <= current, label)
+          previous = current
+        }
+      }
+    }
     for (let start = -1; start <= actual.source.length + 1; start++) {
       for (let length = -1; length <= Math.min(6, actual.source.length - Math.max(0, start) + 1); length++) {
-        assert.equal(
-          actual.isEditableSpan(start, length),
-          oracle.isEditableSpan(start, length),
-          `trial=${trial} start=${start} length=${length}`
-        )
+        const label = `trial=${trial} start=${start} length=${length}`
+        const editable = oracle.isEditableSpan(start, length)
+        assert.equal(actual.isEditableSpan(start, length), editable, label)
+        // A nonempty copied span has unambiguous inward-facing boundaries.
+        if (editable && length > 0) {
+          const left = actual.originalPosition(start)
+          const right = actual.originalPosition(start + length, true)
+          assert.equal(right - left, length, label)
+          assert.equal(original.slice(left, right), actual.source.slice(start, start + length), label)
+          assert.equal(actual.generatedPosition(left), start, label)
+          assert.equal(actual.generatedPosition(right, true), start + length, label)
+        }
       }
     }
   }
@@ -580,4 +615,39 @@ test("CommonJS and ESM plugin consumers agree on replacement boundaries", async 
     }
   }
   checkProjectTrace("positions", positions, "SourceMap")
+})
+
+test("source positions compose in plugin order and unwind in reverse for every pair of short edits", () => {
+  function* replacements(size) {
+    for (let start = 0; start <= size; start++) {
+      for (let end = start; end <= size; end++) {
+        for (const text of ["", "x", "😀"]) yield { start, end, text }
+      }
+    }
+  }
+  const stage = (name, edit) => ({ plugin: definePlugin({
+    name, forms: [], transform: () => ({ edits: [edit] })
+  }) })
+  const input = "😀a"
+  const pairs = []
+  for (const first of replacements(input.length)) {
+    const a = stage("first", first)
+    const one = transformSource("file.ts", input, [a])
+    for (const second of replacements(one.source.length)) {
+      const b = stage("second", second)
+      const two = transformSource("file.ts", one.source, [b])
+      const both = transformSource("file.ts", input, [a, b])
+      assert.equal(both.source, two.source)
+      for (const end of [false, true]) {
+        const label = JSON.stringify({first, second, end})
+        const forward = Array.from({length: input.length + 1}, (_, i) => both.generatedPosition(i, end))
+        const backward = Array.from({length: both.source.length + 1}, (_, i) => both.originalPosition(i, end))
+        assert.deepEqual(forward, forward.map((_, i) => two.generatedPosition(one.generatedPosition(i, end), end)), label)
+        assert.deepEqual(backward, backward.map((_, i) => one.originalPosition(two.originalPosition(i, end), end)), label)
+        pairs.push(forward, backward)
+      }
+    }
+  }
+  assert.equal(pairs.length, 975 * 4)
+  checkProjectTrace("pairs", pairs, "SourceMap")
 })
