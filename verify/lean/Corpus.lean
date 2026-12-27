@@ -10,6 +10,7 @@ structure Event where
   file : String
   row : Nat
   column : Nat
+  level : String
   code : String
   deriving ToJson, FromJson, DecidableEq
 
@@ -38,6 +39,10 @@ theorem distinctTracesStayDistinct (delta : Nat) (left right : List Event)
 
 theorem maintainsMultiplicity (delta : Nat) (events : List Event) :
     (events.map (shift delta)).map Event.code = events.map Event.code := by
+  induction events <;> simp_all [shift]
+
+theorem maintainsSeverity (delta : Nat) (events : List Event) :
+    (events.map (shift delta)).map Event.level = events.map Event.level := by
   induction events <;> simp_all [shift]
 
 theorem combinedPadding (a b : Nat) (event : Event) :

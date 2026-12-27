@@ -1,5 +1,7 @@
 import assert from "node:assert/strict"
 import { execFileSync, spawnSync } from "node:child_process"
+import { existsSync, readFileSync } from "node:fs"
+import { dirname, join, resolve } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import { project } from "../native/compiler.mjs"
@@ -8,12 +10,12 @@ import { fixtures } from "./archive.mjs"
 function diagnostics(text) {
   const files = new Map()
   for (const line of text.split("\n")) {
-    if (!/^(?:.*\(\d+,\d+\): )?error [A-Za-z]+\d+: /.test(line)) continue
-    const found = /^([^/]+)\/(main\.vibe|tsconfig\.json)\((\d+),(\d+)\): error ([A-Za-z]+\d+): /.exec(line.replaceAll("\\", "/"))
+    if (!/^(?:.*\(\d+,\d+\): )?(?:error|warning) [A-Za-z]+\d+: /.test(line)) continue
+    const found = /^([^/]+)\/(main\.vibe|tsconfig\.json)\((\d+),(\d+)\): (error|warning) ([A-Za-z]+\d+): /.exec(line.replaceAll("\\", "/"))
     assert.ok(found, line)
-    const [, name, file, row, column, code] = found
+    const [, name, file, row, column, level, code] = found
     if (!files.has(name)) files.set(name, [])
-    files.get(name).push({ file, row: Number(row), column: Number(column), code })
+    files.get(name).push({ file, row: Number(row), column: Number(column), level, code })
   }
   return files
 }
@@ -21,9 +23,11 @@ function diagnostics(text) {
 test("diagnostic parsing retains duplicate errors and file identity across platform separators", () => {
   const first = "a/main.vibe(2,7): error EK0104: first"
   const second = "b\\main.vibe(2,7): error EK0104: second"
-  const parsed = diagnostics([first, second, first].join("\r\n"))
-  const event = { file: "main.vibe", row: 2, column: 7, code: "EK0104" }
-  assert.deepEqual([...parsed], [["a", [event, event]], ["b", [event]]])
+  const warning = "a/tsconfig.json(1,3): warning EK3009: option"
+  const parsed = diagnostics([first, second, first, warning].join("\r\n"))
+  const event = { file: "main.vibe", row: 2, column: 7, level: "error", code: "EK0104" }
+  const option = { file: "tsconfig.json", row: 1, column: 3, level: "warning", code: "EK3009" }
+  assert.deepEqual([...parsed], [["a", [event, event, option]], ["b", [event]]])
   assert.throws(() => diagnostics("error TS18003: No inputs"))
 })
 
@@ -46,8 +50,17 @@ function compile(t, batch) {
   assert.ifError(result.error)
   const text = result.stdout + result.stderr
   const events = diagnostics(text)
-  assert.ok(events.size ? [1, 2].includes(result.status) : result.status === 0, text)
+  const hasErrors = [...events.values()].some(rows => rows.some(e => e.level === "error"))
+  assert.ok(hasErrors ? [1, 2].includes(result.status) : result.status === 0, text)
   for (const name of events.keys()) assert.ok(files.includes(name), name)
+  // The absence of errors alone does not establish that a clean input was
+  // attempted. Each isolated build must name its own file as the project root.
+  for (const name of files) {
+    const emitted = join(root, name, "out", "tsconfig.tsbuildinfo")
+    const path = existsSync(emitted) ? emitted : join(root, name, "tsconfig.tsbuildinfo")
+    const info = JSON.parse(readFileSync(path, "utf8"))
+    assert.deepEqual(info.root.map(file => resolve(dirname(path), file)), [join(root, name, "main.vibe")], name)
+  }
   return events
 }
 
@@ -60,16 +73,27 @@ test("independent release projects preserve the diagnostic codes and line-shifte
   const records = []
   const mismatches = []
   assert.equal(cases.length, 1386)
+  assert.equal(cases.filter(item => item.snapshot).length, 267)
   const start = performance.now()
   for (let i = 0; i < cases.length; i += 16) {
     const batch = cases.slice(i, i + 16)
     await t.test(batch[0].name + " through " + batch.at(-1).name, t => {
       const events = compile(t, batch)
-      for (const { name, expected, delta } of batch) {
+      for (const { name, expected, delta, snapshot } of batch) {
         const original = events.get(name) ?? []
         const shifted = events.get("shift-" + name) ?? []
-        const codes = [...new Set(original.map(e => e.code))].sort()
+        const codes = [...new Set(original.filter(e => e.level === "error").map(e => e.code))].sort()
         if (codes.join(" ") !== expected.join(" ")) mismatches.push({ name, codes, expected })
+        if (snapshot) {
+          const reference = snapshot.trim().split(/\r?\n/).filter(Boolean)
+          const observed = original.map(({ file, row, column, level, code }) =>
+            file + "(" + row + "," + column + "): " + level + " " + code)
+          if (name === "vip79-defer-sync-throws.fail") {
+            const missing = reference.filter(line => !observed.includes(line))
+            assert.deepEqual(missing, ["main.vibe(5,3): error EK7903", "main.vibe(6,3): error EK7903"])
+            assert.deepEqual(observed, reference.filter(line => !missing.includes(line)))
+          } else assert.deepEqual(observed, reference, name)
+        }
         records.push({ name, original, shifted, delta })
       }
     })
@@ -88,7 +112,7 @@ test("independent release projects preserve the diagnostic codes and line-shifte
   assert.deepEqual(mismatches, [
     { name: "vip79-defer-sync-throws.fail", codes: ["EK0403"], expected: ["EK0403", "EK7903"] }
   ])
-  const errors = records.reduce((total, record) => total + record.original.length, 0)
-  t.diagnostic(cases.length + " source pairs, " + errors + " errors per pass in " +
+  const diagnosticsCount = records.reduce((total, record) => total + record.original.length, 0)
+  t.diagnostic(cases.length + " source pairs, " + diagnosticsCount + " diagnostics per pass in " +
     Math.round(performance.now() - start) + " ms")
 })

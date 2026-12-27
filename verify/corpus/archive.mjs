@@ -13,11 +13,13 @@ function git(args, input) {
 function sources() {
   const paths = new Map()
   const excluded = new Set()
+  const snapshots = new Map()
   const index = git(["ls-tree", "-r", revision, "--", prefix]).toString()
   for (const row of index.split("\n")) {
     const match = /^100644 blob ([0-9a-f]{40})\ttypescript\/vibelang\/cases\/([a-zA-Z0-9_.-]+)\/(.+)$/.exec(row)
     if (!match) continue
     const [, id, name, file] = match
+    if (file === "expected/diagnostics.txt") snapshots.set(name, id)
     if (file === "pending" || /^(?:stubs|types-node)\//.test(file)) excluded.add(name)
     if (name.startsWith(".") || !/^(?:package\.json|tsconfig\.json|[^/]+\.(?:vibe|vibex|tsx?))$/.test(file)) continue
     if (!paths.has(name)) paths.set(name, {})
@@ -25,7 +27,7 @@ function sources() {
   }
   const files = [...paths].filter(([name, entry]) => !excluded.has(name) &&
     entry["main.vibe"] && entry["tsconfig.json"] && Object.keys(entry).length === (entry["package.json"] ? 3 : 2))
-  const ids = [...new Set(files.flatMap(([, entry]) => Object.values(entry)))]
+  const ids = [...new Set(files.flatMap(([name, entry]) => [...Object.values(entry), snapshots.get(name)].filter(Boolean)))]
   const response = git(["cat-file", "--batch"], ids.join("\n") + "\n")
   let offset = 0
   const blobs = new Map()
@@ -40,7 +42,7 @@ function sources() {
   }
   assert.equal(offset, response.length)
   return files.map(([name, entry]) => ({
-    name, metadata: blobs.get(entry["package.json"]),
+    name, metadata: blobs.get(entry["package.json"]), snapshot: blobs.get(snapshots.get(name)),
     source: blobs.get(entry["main.vibe"]), config: blobs.get(entry["tsconfig.json"])
   }))
 }
@@ -50,7 +52,7 @@ function sources() {
 // of any repeated codes in the first line.
 export function fixtures() {
   const cases = []
-  for (const { name, source, config, metadata } of sources()) {
+  for (const { name, source, config, metadata, snapshot } of sources()) {
     if (source.length > 4096 || /\b(import|require|from)\b|\/\/\/.*reference|declare global|module ['"]/.test(source)) continue
     const header = source.split("\n", 1)[0].trim()
     const failing = /^\/\/ expect: ([A-Z]+\d+(?: +[A-Z]+\d+)*)$/.exec(header)
@@ -61,10 +63,15 @@ export function fixtures() {
       pkg = metadata ? JSON.parse(metadata) : { type: "module", name }
     } catch { continue }
     if (Object.keys(parsed).some(key => !["compilerOptions", "include", "files", "vibe"].includes(key))) continue
-    const { compilerOptions, vibe } = parsed
+    const { compilerOptions } = parsed
     if (compilerOptions?.skipLibCheck !== true || (compilerOptions.outDir && !["out", "./out"].includes(compilerOptions.outDir))) continue
-    const options = { compilerOptions: { ...compilerOptions, preserveSymlinks: true }, vibe, files: ["main.vibe"] }
-    cases.push({ name, source, options, pkg: { type: pkg.type, name: pkg.name },
+    // Keep all line numbers in the archived configuration, including those
+    // of diagnostic settings which can themselves produce warnings.
+    const options = config.replace(/"compilerOptions"\s*:\s*\{/, '$&"preserveSymlinks":true,')
+    assert.deepEqual(JSON.parse(options), {
+      ...parsed, compilerOptions: { ...compilerOptions, preserveSymlinks: true }
+    })
+    cases.push({ name, source, snapshot, options, pkg: { type: pkg.type, name: pkg.name },
       expected: failing ? [...new Set(failing[1].split(/ +/))].sort() : [] })
   }
   return cases
