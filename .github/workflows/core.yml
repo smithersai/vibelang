@@ -27,10 +27,24 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ matrix.node }}
+      - name: Build the comparison models
+        if: runner.os == 'Linux'
+        uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          lake-package-directory: verify/lean
+          auto-config: 'false'
+          build: 'true'
+          build-args: SourceMap Project Starter
+          use-github-cache: 'false'
+          use-mathlib-cache: 'false'
       - run: npm ci --prefix packages/compiler
       - run: npm test --prefix packages/compiler
+        env:
+          VIBELANG_CHECK_PROJECT_PROOF: ${{ runner.os == 'Linux' && '1' || '0' }}
       - run: npm ci --prefix packages/create-vibelang
       - run: npm test --prefix packages/create-vibelang
+        env:
+          VIBELANG_CHECK_STARTER_PROOF: ${{ runner.os == 'Linux' && '1' || '0' }}
       - run: node --test docs/tools/runtime-requirements.test.mjs
       - run: sh scripts/e2e.sh
         shell: bash

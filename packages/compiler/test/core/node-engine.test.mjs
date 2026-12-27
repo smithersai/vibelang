@@ -15,3 +15,18 @@ test("the compiler and starter use patched Node releases covered by CI", () => {
     assert.equal(manifest.engines.node, range, name)
   }
 })
+
+test("Linux CI checks compiler and starter results against the Lean models", () => {
+  const workflow = read(".github/workflows/core.yml")
+  const steps = workflow.split("\n      - ")
+  const lean = steps.findIndex(step => step.includes("leanprover/lean-action@"))
+  assert.ok(lean >= 0, "install Lean before comparing traces")
+  assert.match(steps[lean], /if: runner\.os == 'Linux'/)
+  assert.match(steps[lean], /lake-package-directory: verify\/lean/)
+  const linux = "${{ runner.os == 'Linux' && '1' || '0' }}"
+  for (const [name, flag] of [["compiler", "PROJECT"], ["create-vibelang", "STARTER"]]) {
+    const run = steps.findIndex(step => step.startsWith(`run: npm test --prefix packages/${name}\n`))
+    assert.ok(run > lean, name)
+    assert.ok(steps[run].includes(`VIBELANG_CHECK_${flag}_PROOF: ${linux}`), name)
+  }
+})
