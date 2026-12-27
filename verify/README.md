@@ -39,3 +39,16 @@ Archived diagnostic gates compare 88 severity and ownership combinations, 256 co
 The receipt checks exercise failed writes, hard-linked snapshots, compiler progress, split UTF-8 output and formatter commands near the byte limit. The byte-bound proof assumes each escaped argument fits alone alongside the prefix. Tests invoking the old Bash helper or directory fsync run on POSIX hosts. They create only disposable files, including a child script used to capture arguments.
 
 The package fixtures invoke offline `npm pack --ignore-scripts` and execute a local consumer from the materialized bytes. The tests extract only the indicated top-level packing declarations and Node imports from the archive, avoiding the full migration workflow. Lean checks 128 single-file publication decisions and 32 companion exclusions. npm 11 may also pack the historical nested `.npmignore` and `.gitignore` under `.vibelang/js/`. The suite reports those separately and still checks for unexpected code, declarations, caches and receipts.
+
+## Native compiler before extraction
+
+For the retired pattern-matching syntax use the official 0.0.16 native VibeLang compiler, `vibelang-runtime@0.0.16` and `effect@4.1.6`. Supply absolute paths to the trusted executable and package directories. The checks use temporary projects and do not install packages or replace the current compiler.
+
+```sh
+export VIBELANG_ARCHIVED_COMPILER=/path/to/vibelang
+export VIBELANG_ARCHIVED_RUNTIME=/path/to/node_modules/vibelang-runtime
+export VIBELANG_ARCHIVED_EFFECT=/path/to/node_modules/effect
+npm run verify:native
+```
+
+The release tested locally was built at `f4bf2ff93ee5fa0592457e5be91696a7b57e5865`. It includes #689, #690 and #691, and predates the compiler-side inline-cache change for #692. The tests check actual diagnostics, parse emitted JavaScript even on recovery and execute valid match arms with the release runtime. `Match.lean` models nested presence checks, arm recovery, and typo precedence. Compiler diagnostics are compared with its finite predictions.
