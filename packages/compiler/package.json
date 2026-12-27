@@ -28,7 +28,8 @@
   "exports": {
     ".": {
       "types": "./core/index.d.mts",
-      "import": "./core/index.mjs"
+      "import": "./core/index.mjs",
+      "require": "./core/index.mjs"
     },
     "./register": "./core/run-register.mjs",
     "./package.json": "./package.json"

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, normalize } from "node:path"
 import { test } from "node:test"
@@ -38,6 +38,21 @@ test("a project without configuration has upstream diagnostics, output and exit 
   assert.notEqual(actual.status, 0)
   assert.equal(actual.status, reference.status)
   assert.equal(actual.stdout, reference.stdout)
+})
+
+test("CommonJS and ES module consumers can load the API that TypeScript accepts", t => {
+  const {dir, write, run} = fixture(t)
+  mkdirSync(join(dir, "node_modules"))
+  symlinkSync(fileURLToPath(new URL("../..", import.meta.url)), join(dir, "node_modules/vibelang"), "junction")
+  const source = 'import {definePlugin} from "vibelang"; console.log(typeof definePlugin)\n'
+  for (const extension of ["cts", "mts"]) write("src/consumer." + extension, source)
+  const checked = run([], tsc)
+  assert.equal(checked.status, 0, checked.stdout + checked.stderr)
+  for (const extension of ["mjs", "cjs"]) {
+    const loaded = run([], join(dir, "dist/src/consumer." + extension))
+    assert.equal(loaded.status, 0, loaded.stderr)
+    assert.equal(loaded.stdout.trim(), "function")
+  }
 })
 
 function directive(name, before, after) {
