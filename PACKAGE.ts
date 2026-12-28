@@ -49,6 +49,7 @@ export const Package = S.Package({
   targets: {
     "docs-sources": docs,
     "wiki-notes": S.Filegroup({ srcs: [S.glob("docs/wiki/**/*.md")] }),
+    "agent-eval-fixtures": S.Filegroup({ srcs: [S.glob("scripts/agent-evals/**")] }),
     "docs-check": docsCheck,
     "worker-tests": workerTests,
     "release-notes": S.Shell.Test({

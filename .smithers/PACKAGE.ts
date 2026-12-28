@@ -107,7 +107,7 @@ const evalSources = S.Filegroup({
     S.glob("evals/*.ts"),
     S.file("evals/agent-evals.baseline.json"),
     S.glob("evals/agent-evals/**"),
-    S.glob("//scripts/agent-evals/**")
+    Root["agent-eval-fixtures"]
   ]
 })
 
