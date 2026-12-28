@@ -1,0 +1,1 @@
+With Python optimization enabled, the plugin composition command could report success without running its example programs. It now checks the output of both Node running the emitted JavaScript and `vibe run` running the original source.

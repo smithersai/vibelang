@@ -27,13 +27,17 @@ python3 scripts/check-plugin-composition.py \
 
 The matrix packs all four repositories, installs each subset into a clean project, and compiles and runs all 16 orderings. It also checks that omitted syntax and a false theorem fail. Each plugin repository lists its supported historical forms and remaining migration limits.
 
-The private development package set uses these plugin revisions:
+With all three plugins enabled, the editor check changes an unsaved helper through a renamed export. It checks the exact proof and TypeScript error ranges after a line shift, then verifies that both errors clear. A second project emits JavaScript and declarations. Stock TypeScript checks the declarations and rejects five invalid uses. Node runs the generated code and must return 42 from the ordinary function, the Effect and the workflow.
+
+To test the runner without the private packages, run `python3 -O scripts/test_plugin_composition.py`. The full `npm run verify` command also runs this test and requires Python 3.8 or newer. The test supplies incorrect output from each runtime in turn and checks that the runner fails before reporting success.
+
+The matrix passed with the following plugin revisions.
 
 | Package | Revision |
 | --- | --- |
-| vibelang-effect | [0f0492ec](https://github.com/smithersai/vibelang-effect/commit/0f0492ec67bac678231b49471c560a01920b6a21) |
-| vibelang-proofs | [52c2229b](https://github.com/smithersai/vibelang-proofs/commit/52c2229b92a6accfdee545954aff54200035841f) |
-| vibelang-smithers | [5f6459d7](https://github.com/smithersai/vibelang-smithers/commit/5f6459d71eb827b44e6ede0612ea34f0318753c8) |
+| vibelang-effect | [487a8a6b](https://github.com/smithersai/vibelang-effect/commit/487a8a6b9a7e5824fb3db1ee2d493e9faf81a8da) |
+| vibelang-proofs | [cfd445fa](https://github.com/smithersai/vibelang-proofs/commit/cfd445fa2325b2425e59fcf278f03ab94786b821) |
+| vibelang-smithers | [47628c17](https://github.com/smithersai/vibelang-smithers/commit/47628c17002bcb870747b3f3e64ac625603303b7) |
 
 The Smithers cases check the emitted `Action.make` and `Flow.make` calls, inspect the plan with `Node.isNode` and replay one execution ID. The [plugin suite](https://github.com/smithersai/vibelang-smithers/blob/main/test/integration.test.mjs) also exercises Smithers SQLite, human waits and an offline model. Keep its Smithers and Effect pins in sync with the composition script.
 
