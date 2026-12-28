@@ -58,7 +58,7 @@ const boundary = Stream.catchDefect(
 // Output: ["unreadable"]
 ```
 
-Reserve `Stream.catchDefect` and `Stream.catchCause` for deliberate isolation boundaries. A VibeLang `catch` expression on a consuming Effect handles typed failures only (matching `Effect.catch`), letting defects and interruptions propagate untouched.
+Reserve `Stream.catchDefect` and `Stream.catchCause` for deliberate isolation boundaries. A VibeLang `catch` expression on a consuming Effect handles typed failures only (matching `Effect.catch`), so a stream that ends only with defects or interruption passes through. If a failure ends beside an interruption, `catch` recovers it; beside a defect, `catch` does not run and the failure becomes a defect.
 
 ## Selective recovery
 
@@ -111,7 +111,7 @@ effect function consumeChecked() {
 // Output: read failed
 ```
 
-`Stream.onError` runs a side effect only on unsuccessful stream exits while preserving the original failure. For cleanup that must run on *every* exit (success, failure, or interruption), attach `Stream.ensuring` to the stream or wrap the consumer in `try ensuring(...)`. Finalizer failures are never silently dropped.
+`Stream.onError` runs a side effect only on unsuccessful stream exits while preserving the original failure. For cleanup that must run on *every* exit (success, failure, or interruption), attach `Stream.ensuring` to the stream or wrap the consumer in `try ensuring(...)`. A finalizer that dies adds its defect to the exit `Cause`, except in work that a timeout or a lost race interrupts, where it is dropped.
 
 ## Retrying a source
 

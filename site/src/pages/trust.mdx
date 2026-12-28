@@ -517,7 +517,7 @@ We converted the Effect code of four open-source projects to Vibe. Each conversi
 The columns mean the following:
 
 - **Upstream base** is the newest commit that the branch shares with the fork's copy of the upstream default branch.
-- **TypeScript files converted** counts matched pairs: the base holds `<path>.ts` or `<path>.tsx`, the branch holds `<path>.vibe` or `<path>.vibex`, and the branch no longer holds the TypeScript file.
+- **TypeScript files converted** counts matched pairs: the base holds `<path>.ts` or `<path>.tsx`, the branch holds `<path>.vibe` or `<path>.vibex`, the base did not already hold that Vibe file, and the branch no longer holds the TypeScript file.
 - **TypeScript files deleted and not converted** counts base TypeScript files that the branch removed with no Vibe file at the same path. They are not evidence of a conversion.
 - **Effect TypeScript sources that remain** counts `.ts` and `.tsx` files, outside test files and test directories, in which the TypeScript parser finds an import of `effect`, `effect/...`, or an `@effect/` package.
 

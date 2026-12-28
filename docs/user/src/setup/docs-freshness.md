@@ -38,7 +38,7 @@ A drift that a known change will fix may be listed in `docs/tools/docs-freshness
 
 ## What is not checked
 
-- Prose is compared with the compiler only through retired spellings and diagnostic codes. Code blocks and `SKILL.md`'s Forms table compile; other inline code is checked only against the retired forms in `docs/tools/retired-forms.mjs`. A retired form with no distinctive spelling, which `notForms` there lists with its reason, and a form removed without a retirement diagnostic, are caught only in compiled code.
+- Prose is compared with the compiler only through retired spellings, diagnostic codes and quoted VibeLang versions. Code blocks and `SKILL.md`'s Forms table compile; other inline code is checked only against the retired forms in `docs/tools/retired-forms.mjs`. A retired form with no distinctive spelling, which `notForms` there lists with its reason, and a form removed without a retirement diagnostic, are caught only in compiled code.
 - Inline code in `SKILL.md`'s prose and rules is not compiled; its fenced blocks and the forms in its Forms table are.
 - Code blocks compile but do not run by default; `check-snippets.ts --run` also compares declared output.
 - Install commands are not run against the npm registry. `//:e2e` installs the starter from the checkout on every pull request instead.

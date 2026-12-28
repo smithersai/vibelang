@@ -190,7 +190,7 @@ const LabeledCounters = Schema.StructWithRest(
 false true
 ```
 
-A record describes string or symbol keys and a value schema. A finite literal key set describes required properties; template literals and string checks restrict an open key space. A key that fails the key check is normally discarded as excess; `onExcessProperty: "error"` rejects it.
+A record describes string or symbol keys and a value schema. A finite literal key set describes required properties, unless the value schema is `Schema.optional(...)` or `Schema.optionalKey(...)`; template literals and string checks restrict an open key space. A key that fails the key check is normally discarded as excess; `onExcessProperty: "error"` rejects it.
 
 Record key codecs can transform selected keys: `NormalizedStock` decodes `{ NORTH: 2 }` to `{ north: 2 }`. Selection uses encoded property names, before transforming them. With sequential parsing, when transformed keys collide, the later selected property overwrites the earlier value. For another collision policy, use a whole-object transformation.
 

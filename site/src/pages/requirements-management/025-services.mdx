@@ -111,7 +111,7 @@ type SequenceImplementation = Sequence.Shape
 type SameImplementation = Context.Service.Shape<typeof Sequence>
 ```
 
-Every body-declared service exposes two distinct types:
+Every body-declared service at module scope exposes two distinct types. A service declared inside a function or block has no `.Shape` outside its own body; use `Context.Service.Shape<typeof Name>` there.
 
 - **`Sequence`**: the nominal identifier used in channel `R` (`string!!Sequence`). Two services with identical methods are still distinct dependencies.
 - **`Sequence.Shape`**: the plain member object type implemented by a layer, test fake, or class (`implements Sequence.Shape`).
