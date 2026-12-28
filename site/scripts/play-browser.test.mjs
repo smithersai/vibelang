@@ -75,14 +75,13 @@ for (const width of [320, 1366]) {
     await tab('TypeScript')
     assert.equal(await output.locator('pre').textContent(), await source.inputValue())
     await page.getByText('Reset example').click()
+    assert.equal(await source.inputValue(), 'export interface Book { title: string }')
+    await page.getByRole('button', { name: 'Discard edits and open' }).click()
     await output.getByText(/action::dispatch/).waitFor()
   })
 }
 
-test('GitHub failure, recovery, inert source, file selection, omissions and ZIP', async t => {
-  const page = await open(t, 390)
-  const input = page.getByLabel('Public GitHub repository')
-  const analyze = page.getByText(/Analyze & rewrite/)
+async function mockRepository(page) {
   await page.route('https://api.github.com/**', route => {
     const path = new URL(route.request().url()).pathname
     if (!path.startsWith('/repos/org/demo/')) return route.fulfill({ status: 404 })
@@ -95,6 +94,56 @@ test('GitHub failure, recovery, inert source, file selection, omissions and ZIP'
     const path = new URL(route.request().url()).pathname.split(sha + '/')[1]
     return route.fulfill({ body: files[path] })
   })
+}
+
+test('imports protect edits made before and during the request, including on cancel and failure', async t => {
+  const page = await open(t, 390)
+  await mockRepository(page)
+  const source = page.getByLabel('TypeScript source')
+  const input = page.getByLabel('Public GitHub repository')
+  const analyze = page.getByText(/Analyze & rewrite/)
+  const keep = page.getByRole('button', { name: 'Keep edits' })
+  const edited = 'export const editedDuringImport = true'
+  await input.fill(root)
+  const delayed = Promise.withResolvers()
+  await page.route('https://api.github.com/**', route => delayed.resolve(route), { times: 1 })
+  await analyze.click()
+  const request = await delayed.promise
+  await source.fill(edited)
+  await request.fulfill({ json: [{ sha }] })
+  await keep.click()
+  assert.equal(await source.inputValue(), edited)
+
+  const canceled = Promise.withResolvers()
+  await page.route('https://api.github.com/**', route => canceled.resolve(route), { times: 1 })
+  await analyze.click()
+  const pending = await canceled.promise
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByText(/Import canceled/).waitFor()
+  await pending.abort()
+  assert.equal(await source.inputValue(), edited)
+  assert.equal(await keep.count(), 0)
+
+  await input.fill(root + '-absent')
+  await analyze.click()
+  await page.getByText(/404.*public access/).waitFor()
+  assert.equal(await source.inputValue(), edited)
+  assert.equal(await keep.count(), 0)
+
+  await input.fill(root)
+  await analyze.click()
+  await keep.waitFor()
+  assert.equal(await source.inputValue(), edited)
+  await page.getByRole('button', { name: 'Discard edits and open' }).click()
+  await page.getByText(/2\/3 files round-tripped/).waitFor()
+  assert.equal(await source.inputValue(), files['src/orders.ts'])
+})
+
+test('GitHub failure, recovery, inert source, file selection, omissions and ZIP', async t => {
+  const page = await open(t, 390)
+  const input = page.getByLabel('Public GitHub repository')
+  const analyze = page.getByText(/Analyze & rewrite/)
+  await mockRepository(page)
   await input.fill(root + '/tree/dev')
   await analyze.click()
   await page.getByText(/Enter a repository URL/).waitFor()
