@@ -1,22 +1,36 @@
 #!/bin/sh
-# Incremental performance benchmark runner backed by Smithers (scripts/bench/PACKAGE.ts).
-# Only benchmarks whose declared source/build dependencies changed re-run; all others
-# replay their cached JSON metrics from `.flows/` in milliseconds, and the report
-# aggregates every suite into Markdown, JSON, and a self-contained HTML dashboard.
-#
-# Usage:
-#   sh scripts/bench.sh                         # incremental run of all suites + print report
-#   sh scripts/bench.sh //scripts/bench:go-fmt  # run one or more specific benchmark targets
-#   sh scripts/bench.sh --no-cache              # force re-measurement bypassing result cache
-#   sh scripts/bench.sh --save-baseline         # save current report as scripts/bench/baseline.json
-#   sh scripts/bench.sh --all                   # also run exclusive long-running scaling benchmarks
+# Run the standalone API identity benchmark after npm run setup.
+# sh scripts/bench.sh [--no-cache] [--save-baseline]
+# The historical multi-suite Smithers graph belongs to maintenance/0.0.x.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 
+if [ ! -f scripts/bench/PACKAGE.ts ]; then
+  save=false
+  for arg in "$@"; do
+    case "$arg" in
+      --save-baseline) save=true ;;
+      --no-cache) ;; # Standalone runs always measure the current checkout.
+      -h|--help) sed -n '2,4p' "$0"; exit 0 ;;
+      *) echo "bench.sh: $arg requires the maintenance/0.0.x benchmark graph" >&2; exit 2 ;;
+    esac
+  done
+  results=.cache/bench
+  mkdir -p "$results"
+  node scripts/bench/suites/api-identity.bench.mjs --out "$results/api-identity.json"
+  set -- "$results/api-identity.json" --print --md "$results/report.md" --html "$results/report.html" --json "$results/report.json"
+  if $save; then
+    set -- "$@" --save-baseline "$results/baseline.json"
+  elif [ -f "$results/baseline.json" ]; then
+    set -- "$@" --baseline "$results/baseline.json"
+  fi
+  exec node scripts/bench/report.mjs "$@"
+fi
+
 smthrs="$root/.smithers/node_modules/.bin/smthrs"
 if [ ! -x "$smthrs" ]; then
-  echo "bench.sh: missing $smthrs; run sh scripts/ci.sh --prepare-only first" >&2
+  echo "bench.sh: missing $smthrs; prepare the maintenance/0.0.x Smithers workspace first" >&2
   exit 1
 fi
 
@@ -30,7 +44,7 @@ for arg in "$@"; do
     --save-baseline) save_baseline=1 ;;
     --all) run_all=1 ;;
     -h|--help)
-      sed -n '2,12p' "$0"
+      echo "sh scripts/bench.sh [--no-cache] [--save-baseline] [--all] [targets...]"
       exit 0
       ;;
     *) targets="$targets $arg" ;;

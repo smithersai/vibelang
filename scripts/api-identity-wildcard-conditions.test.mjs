@@ -136,3 +136,17 @@ test("wildcard fixture libraries retain native missing BigInt errors",()=>{
   assert.ok(result.environmentDiagnostics.some(d=>d.blocking&&d.export==="X"&&/unresolved or erroneous/.test(d.diagnostic)),JSON.stringify(result))
  })
 })
+
+test("a partially declared wildcard includes source-only members",()=>{
+ fixture({names:[]},(pkg,root)=>{
+  mkdirSync(join(pkg,"lib"))
+  writeFileSync(join(pkg,"package.json"),JSON.stringify({name:"fixture",exports:{"./*":"./lib/*.ts","./hidden":null}}))
+  for(const file of ["a.ts","a.d.ts","b.ts","hidden.ts"])writeFileSync(join(pkg,"lib",file),"export type X=string;")
+  assert.deepEqual(Object.keys(publishedEntrypoints(pkg,ts)).sort(),["./a","./b"])
+  const after=join(root,"node_modules/after");cpSync(pkg,after,{recursive:true})
+  writeFileSync(join(after,"lib/b.ts"),"export type X=number;")
+  const result=guardedCompare(pkg,after)
+  assert.equal(result.failure,undefined,JSON.stringify(result))
+  assert.ok(result.typeDifferences.some(d=>d.entrypoint==="./b")||!result.comparisonComplete,JSON.stringify(result))
+ })
+})

@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path"
 import { ownsFile } from "./api-identity-ownership.mjs"
 
 export function dependencyDiagnosticsPlan(ts, program, compilerOptions, snapshots, resolutions, files) {
-  const own = file => snapshots.some(base => ownsFile(base, file) && !file.includes("/node_modules/"))
+  const own = file => snapshots.some(base => ownsFile(base, file))
   const sources = program.getSourceFiles()
   const unsafe = source => {
     if (!ts.isExternalModule(source)) return true

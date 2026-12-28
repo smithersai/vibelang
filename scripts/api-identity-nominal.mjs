@@ -35,7 +35,7 @@ export function alignNominalIdentity(ts, program, before, after, brandFile, entr
           const symbol = unalias(exported)
           const owned = symbol.declarations?.some(node => {
             const file = node.getSourceFile().fileName
-            return ownsFile(base, file) && !file.includes("/node_modules/")
+            return ownsFile(base, file)
           })
           if (!owned) continue
           const names = [...path, exported.name]
@@ -131,7 +131,7 @@ export function alignNominalIdentity(ts, program, before, after, brandFile, entr
   }
   const ownModules = function* (base) {
     for (const source of program.getSourceFiles()) {
-      if (!ownsFile(base, source.fileName) || source.fileName.includes("/node_modules/") || !ts.isExternalModule(source)) continue
+      if (!ownsFile(base, source.fileName) || !ts.isExternalModule(source)) continue
       if (snapshots.find(([, root]) => ownsFile(root, source.fileName))[1] !== base) continue
       if (source.statements.some(node => ts.isExportAssignment(node) && node.isExportEquals)) continue
       yield [source, relative(base, source.fileName).replace(/\.d\.vibex?\.ts$/, ".d.ts")]
@@ -166,12 +166,35 @@ export function alignNominalIdentity(ts, program, before, after, brandFile, entr
     return found
   }
   const append = (source, text) => appended.set(source.fileName, (appended.get(source.fileName) ?? "") + text)
+  // Reserve authored identifiers (including re-export and namespace names)
+  // before introducing any public bridges into the virtual modules.
+  const inferHelpers = new Set()
+  let nextHelper = 0, reserved
+  function allocateHelper() {
+    if (!reserved) {
+      reserved = new Set()
+      for (const source of program.getSourceFiles()) {
+        if (!source.text.includes("__api_infer_") && !source.text.includes("\\")) continue
+        const collect = node => {
+          if ((ts.isIdentifier(node) || ts.isStringLiteral(node)) && node.text.startsWith("__api_infer_"))
+            reserved.add(node.text)
+          ts.forEachChild(node, collect)
+        }
+        collect(source)
+      }
+    }
+    let id
+    do { id = "__api_infer_" + nextHelper++ } while (reserved.has(id) || reserved.has(id + "_form"))
+    inferHelpers.add(id)
+    inferHelpers.add(id + "_form")
+    return id
+  }
   const afterAliases = inferAliases(after)
   for (const [key, a] of inferAliases(before)) {
     const b = afterAliases.get(key)
     // Different parameters stay with the strict probe, which reports them.
     if (!b || b.source === a.source || typeParameters(a) !== typeParameters(b)) continue
-    const id = "__api_infer_" + inferProofs.length, parameters = typeParameters(a), name = a.statement.name.text
+    const id = allocateHelper(), parameters = typeParameters(a), name = a.statement.name.text
     const args = a.statement.typeParameters.map(parameter => parameter.name.text).join(", ")
     append(a.source, `export type ${id}<${parameters}> = ${name}<${args}>;\nexport type ${id}_form = <${parameters}>() => ${withoutInfer(a)};\n`)
     append(b.source, `export type ${id}_form = <${parameters}>() => ${withoutInfer(b)};\n`)
@@ -184,7 +207,7 @@ export function alignNominalIdentity(ts, program, before, after, brandFile, entr
   for (const [key, a] of inferBindings(before)) {
     const b = afterBindings.get(key)
     if (!b || b.source === a.source) continue
-    const id = "__api_infer_" + inferProofs.length, name = a.statement.name.text
+    const id = allocateHelper(), name = a.statement.name.text
     append(a.source, `export declare const ${id}: typeof ${name};\nexport type ${id}_form = () => ${withoutInfer(a)};\n`)
     append(b.source, `export type ${id}_form = () => ${withoutInfer(b)};\n`)
     forwardedBindings.set(b.statement, { file: a.source.fileName, id })
@@ -215,8 +238,8 @@ export function alignNominalIdentity(ts, program, before, after, brandFile, entr
       checker.typeToTypeNode(index.type, undefined, ts.NodeBuilderFlags.NoTruncation)))
   }
   for (const source of program.getSourceFiles()) {
-    const own = [before, after].some(base => source.fileName === base || ownsFile(base, source.fileName))
-    if (!own || source.fileName.includes("/node_modules/")) continue
+    const own = [before, after].some(base => ownsFile(base, source.fileName))
+    if (!own) continue
     let changed = false
     const transform = context => {
       const visit = node => {
@@ -363,6 +386,7 @@ export function alignNominalIdentity(ts, program, before, after, brandFile, entr
     }
     transformed.dispose()
   }
+  output.inferHelpers = inferHelpers
   output.inferProofs = inferProofs
   output.set(brandFile, "export {};\n" + [...brands.values()].map(id => `export declare const ${id}: unique symbol;`).join("\n"))
   return output

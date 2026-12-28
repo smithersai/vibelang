@@ -43,7 +43,7 @@ function equivalentEnvironment(ts, left, right, before, after, host) {
   const key = (file, base) => {
     if (!file) return null
     file = resolve(file)
-    return (file === base || ownsFile(base, file)) && !file.includes('/node_modules/')
+    return ownsFile(base, file)
       ? 'owned:' + relative(base, file) : 'shared:' + file
   }
   const closure = (program, base) => program.getSourceFiles().map(source => {
@@ -68,7 +68,7 @@ function equivalentEnvironment(ts, left, right, before, after, host) {
 
 export function isolateAmbientSnapshots(ts, snapshots, compilerOptions, host, initialProgram, diagnose) {
   const virtual = new Map(), surfaces = new Map(), diagnostics = [], names = new Map(), equivalentFiles = new Map(), sourceFiles = new Map()
-  const owned = source => snapshots.some(({base}) => source.fileName === base || ownsFile(base, source.fileName)) && !source.fileName.includes('/node_modules/')
+  const owned = source => snapshots.some(({base}) => ownsFile(base, source.fileName))
   const contributes = source => {
     if (!ts.isExternalModule(source) && !ts.isJsonSourceFile(source)) return true
     let found = false
@@ -111,7 +111,7 @@ export function isolateAmbientSnapshots(ts, snapshots, compilerOptions, host, in
     done.add(base)
     const program = programs[index]
     const checker = program.getTypeChecker()
-    const own = source => (source.fileName === base || ownsFile(base, source.fileName)) && !source.fileName.includes('/node_modules/')
+    const own = source => ownsFile(base, source.fileName)
     const sources = program.getSourceFiles().filter(own)
     sourceFiles.set(base, new Set(sources.map(source => source.fileName)))
     diagnostics.push(...diagnose(program, Object.values(entries), sources.map(source => source.fileName)))

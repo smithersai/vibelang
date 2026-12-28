@@ -1,12 +1,9 @@
 # Specification rule judge
 
-Platform can run `smthrs //:spec-rule-judge` after the deterministic spec
-linters. The root `PACKAGE.ts` declares the target; it does not enter the
-pre-gate automatically. `//:spec-rule-judge-test` tests the collector, quote
-validation, retry cache and fail-open behavior without a model. The suite also
-runs directly with `node --test /path/to/checkout/scripts/spec-rule-judge.test.mjs`
-from any working directory; its CLI subprocesses resolve the judge beside the
-test file.
+Run the standalone judge with `node scripts/spec-rule-judge.mjs` after the
+deterministic spec linters. Run `node --test scripts/spec-rule-judge.test.mjs`
+for the collector, quote validation, retry cache and fail-open tests. The
+collector test needs jj. The modular build graph does not invoke the judge.
 
 The judge examines the entry's `docs/design/` changes and diagnostic-source
 changes. Implementation-only changes cost no model call. Luna lists added
@@ -38,8 +35,8 @@ CLI options `--revision`, `--base`, `--decisions`, `--cache`, `--repo`
 and `--input` override configuration. Direct invocations can also set
 `SPEC_RULE_JUDGE_REVISION`, `SPEC_RULE_JUDGE_BASE`,
 `SPEC_RULE_JUDGE_DECISIONS` and `SPEC_RULE_JUDGE_CACHE`.
-The target is an uncached `Shell.Run`; Smithers must not replay an answer
-without collecting the current entry and external authorities.
+Invoke the script directly so it collects the current entry and external
+authorities before looking for a pinned verdict.
 
 Each cache receipt is `<cache>/<sha256>.json`. The key includes the resolved
 revision, diff hash and versioned model prompt/output schema. The receipt records
@@ -71,8 +68,8 @@ For an uncached entry, missing inputs, authentication, quota, transport, malform
 unverifiable quotes warn on stderr and allow the entry. Missing inputs do not
 make a model call. An invalid cached receipt also fails open.
 
-Rejection is enabled by default after a qualifying real Smithers eval with
-zero false rejections across 22 known-good entries. A grounded unsupported
+Rejection is enabled by default. Historical calibration predates the current
+evidence parser and does not qualify a new policy. A grounded unsupported
 rule or contradiction writes `enforced: true` and exits `1`; authorized
 changes exit `0`. Missing inputs or unavailable judgments exit `0` with
 `enforced: false` and a warning. Failure to persist the result also fails open.
@@ -118,15 +115,14 @@ revisions were measured.
 The committed `calibration.json` records the qualifying run's policy,
 implementation, corpus and baseline digests. Check those against the checkout
 when changing the judge. Platform owns the pre-gate integration: run this
-uncached target after deterministic linters with the entry revision and landing
+script after deterministic linters with the entry revision and landing
 base configured. Propagate exit `1` only for a fresh, revision-matched frame
 with `enforced: true` and `wouldReject: true`. Treat infrastructure errors
 and missing/stale/mismatched output as fail-open with a logged warning.
 
-## Reading the target result
+## Reading the result
 
-Smithers captures process stdout in its target logs. The script also writes the
-same JSON atomically to `.cache/spec-rule-judge/result.json`. Configuration
+The script prints JSON to stdout and writes the same JSON atomically to `.cache/spec-rule-judge/result.json`. Configuration
 `output` or CLI `--output` selects a different path. Each frame includes
 `observedAt`; the cached verdict itself stays pinned. A consumer must check
 that the frame is fresh for its invocation and that its `revision` is the
