@@ -116,15 +116,60 @@ If you have access to a development plugin, check its own compatibility list and
 
 ### Migrate one module at a time
 
-Start with a module that has no legacy imports. Keep legacy sources in their original build. Put the first port in a separate TypeScript project and expose only its compiled JavaScript and declarations to the old project. Importing a legacy source file directly brings it into the new compiler's program even if you exclude it from the initial file list.
+List the modules that use 0.0.x syntax. From the legacy project, run the script in your development checkout:
+
+```sh
+node /path/to/vibelang/scripts/legacy-forms.mjs .
+```
+
+It reads `.vibe` and `.vibex` files and changes nothing. Each module follows the legacy modules it imports, so start at the top of the list:
+
+```text
+2 of 3 .vibe modules use 0.0.x syntax. Port them in this order.
+
+src/store.vibe
+  error            line 3
+  service          line 5
+
+src/profile.vibe  imports src/store.vibe
+  A!E!R            line 4
+  effect           line 4
+  try              line 5, 6
+```
+
+`other` marks the first line TypeScript cannot parse in a module where the script recognizes no form. A module that is missing from the list can still depend on the names 0.0.x imported implicitly, such as `Option`. The modular compiler reports those as TS2304.
+
+Keep legacy sources in their original build. Put the first port in a separate TypeScript project and expose only its compiled JavaScript and declarations to the old project. Importing a legacy source file directly brings it into the new compiler's program even if you exclude it from the initial file list.
 
 | Legacy form | Public TypeScript or Effect 4 replacement | What to check |
 | --- | --- | --- |
+| `effect` | Return an `Effect.gen` computation. | Compare failures, cancellation and repeated execution. |
+| `try` | Use `yield*` inside the generator. | A `try` that ran in a nested callback needs its own `Effect.gen`. |
+| `catch` | Use `Effect.catch`, or `Effect.catchTag` for one error. | A plain legacy handler returned a value. Wrap that value in `Effect.succeed`. |
+| `A!E!R` | Write `Effect.Effect<A, E, R>`. | An omitted slot meant `never`. |
+| `error` | Extend `Data.TaggedError("Name")`. | Keep the tag equal to the original name. |
 | `schema` | Use `Schema.Struct` for a record that needs a runtime codec. | Decode both valid and invalid input. A type annotation alone cannot validate data. |
+| `schema error` | Extend `Schema.TaggedError`. | Encode and decode one instance. |
+| `schema data` | Use `Schema.TaggedUnion`. | Decode every variant. |
+| `schema database` | Write the tables in SQL and decode rows with a `Schema`. | Compare the row types each query returned. |
 | `data` | Use a discriminated union with the original tags and payloads. | Compare the serialized values and any constructor helpers used by callers. |
+| `brand` | Use `Brand.nominal`, or `Brand.make` for a checked value. | Test a value that the check rejects. |
 | `service` | Use `Context.Service` and provide its implementation with a `Layer`. | Preserve service identity and check that missing requirements fail type checking. |
-| `effect` | Return an `Effect.gen` computation and use `yield*` inside the generator. | Compare failures, cancellation and repeated execution. |
+| `layer` | Use `Layer.effect` or `Layer.succeed`. | Check the order in which layers acquire resources. |
+| `provide` | Use `Effect.provide`. | A later entry overrode an earlier one for the same service. |
 | `match` | Switch on the discriminant and check exhaustiveness with `never`. | Cover each variant and preserve guard order. |
+| `do` | Move the block into a function that returns its value. | Watch for `return`, `break` and `continue` that left the enclosing function or loop. |
+| `\|>` | Nest the calls or use `pipe`. | Keep the evaluation order of the arguments. |
+| `fork` | Use `Effect.forkChild`, `Effect.forkIn`, `Effect.forkScoped` or `Effect.forkDetach`. | Match the fiber's original owner. |
+| `join` | Use `Fiber.join`. | Compare how failures reach the caller. |
+| `for concurrent` | Use `Effect.forEach` with `{ concurrency, discard: true }`. | Omitting the limit meant `"unbounded"`. |
+| `for try` | Use `Stream.runForEach`. | Use `Stream.runForEachWhile` where the loop had a `break`. |
+| `defer` | Use `Effect.addFinalizer` inside `Effect.scoped`. | Finalizers run in reverse order. |
+| `uninterruptible` | Use `Effect.uninterruptibleMask` and `Effect.interruptible`. | Interrupt the program inside each region. |
+| `api` | Use `HttpApi`, `HttpApiGroup` and `HttpApiEndpoint`. | Compare status codes and error bodies. |
+| `task` | Use `Action.make` from `@smthrs/flow`. | Give external writes an idempotency key. |
+| `workflow` | Use `Flow.make` from `@smthrs/flow`. | Finish running workflows on the 0.0.x release. Smithers cannot read their journals. |
+| `foreign` | Call the host's FFI, such as `bun:ffi`, from a TypeScript module. | Check pointer lifetimes and buffer sizes. |
 | `module` | Use named exports and imports in ordinary TypeScript files. | Check the exported names and when initialization runs. |
 
 Create a sibling directory named `port` beside the legacy project. Inside `port`, save `{"type":"module","private":true}` as `package.json` and run `npm install --save-exact typescript@6.0.3 effect@4.1.1`. Use this `tsconfig.json`.
@@ -172,13 +217,74 @@ await assert.rejects(label({ name: 42 }, { _tag: "Draft" }), /Expected string/)
 
 A passing run exits silently. Compare the results and failure behavior with the original tests before switching imports.
 
-### Extend the language in an editor
+## Write a plugin for your own declarations
 
-Start with [Project Vocabulary](https://github.com/smithersai/vibelang/blob/main/site/src/components/play/dialect.mjs) for keyword substitutions. For a declaration with its own grammar, recognize the syntax in your plugin and return edits from `transform`. The [plugin interface](https://github.com/smithersai/vibelang/blob/main/packages/compiler/core/index.d.mts) accepts text edits and diagnostics. It does not provide a declarative grammar or callbacks for custom completions, hover, rename or quick fixes.
+Start with [Project Vocabulary](https://github.com/smithersai/vibelang/blob/main/site/src/components/play/dialect.mjs) if you only substitute keywords. A declaration with its own shape needs a `transform` that finds the declaration, checks it and lowers it to TypeScript.
 
-Keep user identifiers intact when lowering to TypeScript. The language server can map TypeScript features such as hover and rename back to the authored file where a mapping exists. A new keyword has no TypeScript symbol of its own. A diagnostic from `checkProject` also does not register a quick fix.
+The following plugin adds `event Name { fields }`. It replaces the keyword with `class`, which has the same length, and lets TypeScript parse the result. Strings, comments and nested braces need no special handling, and every offset still matches the source. Save it as `events.mjs` beside `tsconfig.json`.
 
-Test the editor with an unsaved, incomplete declaration followed by a valid one. Check that the error range stays on the incomplete declaration, that go-to-definition still opens the authored file and that repairing the buffer clears the diagnostic. Put an emoji before the error to catch offsets counted in bytes instead of UTF-16 code units.
+```js
+// A line that starts with `event Name {`, `event {` or an unfinished `event Name`.
+const header = /^([ \t]*(?:export[ \t]+)?)event(?=(?:[ \t]+[\w$]+)?[ \t]*(?:\{|$))/gm
+
+export default {
+  name: "domain-events",
+  forms: ["event"],
+  transform({ source, fileName, typescript: ts }) {
+    const lines = new Map() // The offset of each keyword, and of the line it is on.
+    let text = source.replace(header, (_, before, line) => {
+      lines.set(line + before.length, line)
+      return before + "class"
+    })
+    const keyword = (node) => node.getChildren().find((child) => child.kind === ts.SyntaxKind.ClassKeyword).getStart()
+    const parse = () => ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true).statements
+      .filter((node) => ts.isClassDeclaration(node) && lines.has(keyword(node)))
+
+    const edits = [], diagnostics = []
+    let events = parse()
+    for (let i = 0; i < events.length; i++) {
+      const { name, members, end } = events[i], start = keyword(events[i])
+      const next = [...lines].find(([offset]) => offset > start && offset < end)
+      if (name?.text && !next && text[members.pos - 1] === "{" && members.end < end) {
+        edits.push(
+          { start, end: start + "event".length, text: "class" },
+          { start: name.end, end: name.end, text: ` { readonly type = "${name.text}"; constructor(readonly data:` },
+          { start: end, end, text: ") {} }" }
+        )
+        continue
+      }
+      // Lower an unfinished event to an empty class so the rest of the file still checks.
+      const stop = next ? next[1] : end
+      edits.push({ start, end: stop, text: name?.text ? `class ${name.text} {}\n` : "{}\n" })
+      diagnostics.push(name?.text
+        ? { start: name.getStart(), length: name.text.length, code: "EVENT_BODY", message: `Give ${name.text} a body: event ${name.text} { id: string }` }
+        : { start, length: "event".length, code: "EVENT_NAME", message: "Name this event: event OrderPlaced { id: string }" })
+      // Blank it, because an open brace hides the events below it, and parse again.
+      text = text.slice(0, lines.get(start)) + " ".repeat(stop - lines.get(start)) + text.slice(stop)
+      events = parse()
+      i--
+    }
+    return { edits, diagnostics }
+  }
+}
+```
+
+Set `vibe.config.json` to `{"plugins":["./events.mjs"]}`. Save this as `src/orders.vibe` and run `npx --no-install vibe run src/orders.vibe`. It prints `OrderPlaced 42`.
+
+```vibe
+export event OrderPlaced { id: string; total: number }
+
+const placed = new OrderPlaced({ id: "A-1", total: 42 })
+console.log(placed.type, placed.data.total)
+```
+
+This grammar covers top-level events without type parameters or `extends`. TypeScript reports anything else as a syntax error.
+
+The fields and the name stay in place, so completion, hover, go-to-definition and rename work on them. Write each of the author's names into the output once: rename is unavailable for a name that your inserted text also uses as an identifier. The tag above is a string, so it does not count.
+
+Report an unfinished declaration on the narrowest useful range, such as its name, and lower it to something TypeScript can check. Offsets count UTF-16 code units, so put an emoji before an error when you test its range. A string `code` appears at the start of the message, after the plugin's name.
+
+The [plugin interface](https://github.com/smithersai/vibelang/blob/main/packages/compiler/core/index.d.mts) accepts text edits and diagnostics. It does not provide a declarative grammar or callbacks for custom completions, hover, rename or quick fixes. A new keyword has no TypeScript symbol of its own, and a diagnostic from `checkProject` does not register a quick fix.
 
 ## Sharing configurations
 

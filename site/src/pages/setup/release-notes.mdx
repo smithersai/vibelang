@@ -19,6 +19,8 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - With a language plugin or `.vibe` sources, `vibe` returned status 1 for every failure and returned 0 without checking anything when the directory had a `vibe.config.json` but no `tsconfig.json`. It now returns the same statuses as `tsc`: 2 when output was written despite errors, and 1 with the usage text when there are no inputs.
 
+- The language plugin guide described custom declarations without a working example. It now includes a complete plugin with its own declaration syntax, checked for completion, rename and errors in unfinished declarations.
+
 - Completions listed globals, and hover, go to definition and rename did nothing, when a plugin inserted text exactly at the cursor, such as a closing parenthesis after the expression being typed. The language server now stays with the word before the cursor.
 
 - When a plugin failed to process a file in a referenced library, the editor could hide errors reported by the importing project's plugins. The editor now keeps running the importing project's checks while the library is broken.
@@ -32,6 +34,8 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 - The HTTP API, domain search, and upload examples now show how to pass values through `|>` and use `%` for the current value with their pinned 0.0.16 compiler.
 
 - Flat property-only object-pattern `match` expressions and `is` checks allocated a per-call `$matchCache()` object and wrapped each arm sequence in `try`/`catch`/`finally`, making object-pattern arms roughly 20× slower than `_tag` literal matching (#692). When every pattern observation reads static string keys on a single immutable subject without iterators, the compiler now lowers single-use keys to direct `in`/property reads and caches repeated keys in per-call stack locals while preserving VIP-7 observable-once semantics for getters and Proxies.
+
+- Developers moving a 0.0.x project had to find each legacy module and choose the porting order by hand, and the migration table covered six forms. A script in the development checkout now lists every module that uses 0.0.x syntax, dependencies first, and the guide gives a public replacement for each form it names.
 
 - The migration and performance guides pointed to tools missing from the current checkout. They now link to the 0.0.x tools and explain how to start with the current compiler.
 

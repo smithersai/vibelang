@@ -1,0 +1,1 @@
+Developers moving a 0.0.x project had to find each legacy module and choose the porting order by hand, and the migration table covered six forms. A script in the development checkout now lists every module that uses 0.0.x syntax, dependencies first, and the guide gives a public replacement for each form it names.

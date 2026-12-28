@@ -42,6 +42,8 @@ export const Package = S.Package({
         S.file("create-vibelang/package.json"),
         S.file("//scripts/release/npm-pack.mjs"),
         S.file("//.github/workflows/core.yml"),
+        S.file("//docs/user/src/setup/language-plugins.md"),
+        S.file("//scripts/legacy-forms.mjs"),
         S.file("//PACKAGE.ts"),
         S.file("PACKAGE.ts")
       ],

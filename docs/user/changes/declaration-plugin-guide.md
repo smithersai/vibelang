@@ -1,0 +1,1 @@
+The language plugin guide described custom declarations without a working example. It now includes a complete plugin with its own declaration syntax, checked for completion, rename and errors in unfinished declarations.
