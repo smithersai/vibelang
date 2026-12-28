@@ -94,6 +94,11 @@ test("the guide's plugin keeps editor features on authored names and recovers fr
     open(source)
     assert.deepEqual(editor.diagnostics(file), [])
   }
+  // TypeScript would read this assignment as a field, so the plugin has to end the event before it.
+  for (const indent of ["", "  "]) {
+    const broken = open("let count = 0\nexport event Refunded { id: string\n\ncount = \"one\"\n".replace(/^(?=.)/gm, indent))
+    assert.deepEqual(editor.diagnostics(file).map(issue => broken.getText(issue.range)), ["Refunded", "count"], indent)
+  }
 })
 
 // Each line is one 0.0.x form. TypeScript's parser rejects every line except inline modules.
@@ -147,6 +152,7 @@ test("ordinary TypeScript that reuses the same words has no 0.0.x forms", () => 
     "class effect {}\nclass A { try() { return 1 } match(x: string) { return x } }", "const o = { try: 1, catch: (e: Error) => e, do: 2 }",
     'import data from "x"; export { data as error } from "x"', "a!.b; a![0]; a!!.b; !a; if (a !== b) {}",
     "const s = 'schema User {'; // error Missing\nconst t = `task ${`do { ${1} }`} x`; const r = /service A/", "const x = a / b; const y = (a) / error",
+    "const ok = <boolean>!value", "if (retries>!limit) stop()", "if (ready)!done && stop()",
     "interface Api { try(input: string): number }\nclass B { try(): number { return 1 } }"
   ]) assert.deepEqual(legacyForms(line), [], line)
   const page = "const user = try load()\nexport const A = () => <Table data loading title={try name()} />\nexport const B = () => <section><p>it's the data layer error</p>{try load()}<Row data /></section>\n"

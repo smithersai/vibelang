@@ -64,7 +64,7 @@ export function legacyForms(source, fileName = "module.vibe") {
   const jsx = fileName.endsWith("x")
   const { diagnostics } = ts.transpileModule(source, { fileName: jsx ? "module.tsx" : "module.ts", reportDiagnostics: true })
   const tokens = tokenize(jsx ? withoutJsxText(source, diagnostics) : source, jsx)
-  const found = []
+  const found = [], asserted = new Set()
   const close = (open) => {
     const pairs = { "(": ")", "{": "}" }, start = tokens[open].text
     for (let i = open, depth = 0; i < tokens.length; i++) {
@@ -90,7 +90,10 @@ export function legacyForms(source, fileName = "module.vibe") {
       if (next.text === "!" ? type || last.kind === K.Identifier && tokens[i - 2]?.text === ":" :
         isName(next) && !infix.has(next.text) && (type || last.kind === K.Identifier || ["]", ">", ")", "}"].includes(last.text))) {
         add("A!E!R")
-        if (next.text === "!") i++
+        if (next.text === "!") {
+          asserted.add(found.at(-1))
+          i++
+        }
       }
     }
     if (!isName(token) || last?.text === "." || last?.text === "?.") continue
@@ -112,7 +115,7 @@ export function legacyForms(source, fileName = "module.vibe") {
     else if (text === "foreign" && next?.kind === K.StringLiteral) add("foreign")
   }
   // TypeScript parses inline modules and `A!!` too. Any other match in a file it accepts is an ordinary name.
-  if (diagnostics.length === 0) return found.filter(({ form }) => form === "module" || form === "A!E!R")
+  if (diagnostics.length === 0) return found.filter(match => match.form === "module" || asserted.has(match))
   return found.length > 0 ? found : [{ form: "other", start: diagnostics[0].start }]
 }
 

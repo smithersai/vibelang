@@ -250,8 +250,8 @@ export default {
     let events = parse()
     for (let i = 0; i < events.length; i++) {
       const { name, members, end } = events[i], start = keyword(events[i])
-      // A line in the body that is not indented belongs to the code after an unfinished event.
-      const next = members.find((member) => column(member.getStart()) <= column(lines.get(start)))
+      // A line in the body that is not indented further belongs to the code after an unfinished event.
+      const next = members.find((member) => column(member.getStart()) <= column(events[i].getStart()))
       if (name?.text && !next && text[members.pos - 1] === "{" && members.end < end) {
         edits.push(
           { start, end: start + "event".length, text: "class" },
