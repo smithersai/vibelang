@@ -53,6 +53,18 @@ test("a missing repeated error changes the count even with a warning of the same
   assert.equal(summary(lost), "EK0104x1")
 })
 
+function location({ file, row, column, level, code }) {
+  return file + "(" + row + "," + column + "): " + level + " " + code
+}
+
+test("a repeated error at the wrong column survives frequency checks", () => {
+  const event = { file: "main.vibe", row: 14, column: 29, level: "error", code: "EK2117" }
+  const original = [{ ...event, row: 13, column: 22 }, event]
+  const moved = [original[0], { ...event, column: 35 }]
+  assert.equal(summary(errorCodes(original)), summary(errorCodes(moved)))
+  assert.notDeepEqual(original.map(location), moved.map(location))
+})
+
 // The historical messages pin both the primary diagnostic location and, in
 // durable-keys.fail, the location of another declaration in the advice.
 function shiftMessage(line, delta) {
@@ -168,8 +180,7 @@ test("independent release projects preserve the diagnostic codes and line-shifte
         if (codes.join(" ") !== expected.join(" ")) mismatches.push({ name, codes, expected })
         if (snapshot) {
           const reference = snapshot.trim().split(/\r?\n/).filter(Boolean)
-          const observed = original.map(({ file, row, column, level, code }) =>
-            file + "(" + row + "," + column + "): " + level + " " + code)
+          const observed = original.map(location)
           if (name === "vip79-defer-sync-throws.fail") {
             const missing = reference.filter(line => !observed.includes(line))
             assert.deepEqual(missing, ["main.vibe(5,3): error EK7903", "main.vibe(6,3): error EK7903"])
@@ -181,6 +192,16 @@ test("independent release projects preserve the diagnostic codes and line-shifte
     })
   }
   assert.equal(records.length, cases.length)
+  // Independent 0.0.16 observations for nine projects lacking snapshots.
+  // A consistent shift in both runs would pass the padding check alone.
+  const locations = readFileSync(new URL("./locations.tsv", import.meta.url), "utf8")
+    .trimEnd().split(/\r?\n/).slice(1)
+  const anchored = new Set(locations.map(line => line.split("\t")[0]))
+  assert.equal(anchored.size, 9)
+  assert.equal(locations.length, 54)
+  const actual = records.filter(record => anchored.has(record.name))
+    .flatMap(({ name, original }) => original.map(event => name + "\t" + location(event)))
+  assert.deepEqual(actual, locations)
   // Headers prescribe sets. Pin the release's actual multiplicities separately
   // when there is no archived snapshot to check the full ordered trace.
   const recorded = readFileSync(new URL("./multiplicities.tsv", import.meta.url), "utf8")

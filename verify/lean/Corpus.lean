@@ -64,6 +64,11 @@ theorem droppingErrorChangesCount (e : Event) (events : List Event) (h : e.level
     (errors (e :: events)).count e.code = (errors events).count e.code + 1 := by
   simp [errors, h]
 
+theorem movedColumnDetected (delta : Nat) (e : Event) (column : Nat) (h : column ≠ e.column) :
+    shift delta { e with column } ≠ shift delta e := by
+  intro same
+  exact h (congrArg Event.column same)
+
 theorem combinedPadding (a b : Nat) (event : Event) :
     shift b (shift a event) = shift (a + b) event := by
   by_cases h : event.file = "main.vibe" <;> simp [shift, h, Nat.add_assoc]
