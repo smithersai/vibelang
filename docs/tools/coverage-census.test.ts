@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test"
 import { readFileSync, readdirSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs"
-import { spawnSync } from "node:child_process"
 import { join } from "node:path"
 import fc from "fast-check"
 import { censusSection } from "../../scripts/grammar-census.mjs"
@@ -126,28 +125,6 @@ describe("source coverage census", () => {
     const registry = vipRegistryFromSources(new Map([[vip, "**Status:** accepted\n" + quote]]))
     expect(registry.get(1).status).toBe("accepted")
   })
-  test("watcher checks once, reruns changed main and preserves outputs on collection failure", () => {
-    const base = process.env.CENSUS_TEST_TMPDIR ?? join(import.meta.dir, "../../.cache")
-    mkdirSync(base, { recursive: true })
-    const dir = mkdtempSync(join(base, "census-watch-")), bin = join(dir, "bin"), out = join(dir, "out")
-    mkdirSync(bin); mkdirSync(out)
-    writeFileSync(join(bin, "jj"), '#!/bin/bash\nif [ "$1" = git ]; then exit 0; fi\necho aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n', { mode: 0o755 })
-    writeFileSync(join(bin, "bun"), '#!/bin/bash\necho run >> "$CENSUS_STATE/calls"\nexit 1\n', { mode: 0o755 })
-    writeFileSync(join(out, "PERCENT"), "previous receipt")
-    const run = () => spawnSync("bash", ["scripts/coverage-census-watch.sh"], {
-      cwd: new URL("../../", import.meta.url), encoding: "utf8",
-      env: { ...process.env, PATH: bin + ":" + process.env.PATH, CENSUS_OUT: out, CENSUS_STATE: join(dir, "state"), CENSUS_ONCE: "1", CENSUS_SMTHRS: join(bin, "bun") }
-    })
-    try {
-      expect(run().status).toBe(0)
-      expect(readFileSync(join(out, "PERCENT"), "utf8")).toBe("previous receipt")
-      expect(readFileSync(join(dir, "state/history.log"), "utf8")).toContain("census failed")
-      writeFileSync(join(out, "REVISION"), "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n")
-      expect(run().status).toBe(0)
-      expect(readFileSync(join(dir, "state/calls"), "utf8")).toBe("run\nrun\n")
-      expect(readFileSync(join(dir, "state/LAST_CHECK"), "utf8")).toContain("checked aaaa")
-    } finally { rmSync(dir, { recursive: true, force: true }) }
-  })
   test("seeded mutations preserve IDs across blank lines and wrapping, but code changes do not", () => {
     fc.assert(fc.property(fc.integer({ min: 0, max: 20 }), fc.integer({ min: 1, max: 20 }), (blank, n) => {
       const text = "The `value" + n + "` form must compile."
@@ -245,30 +222,6 @@ test("seeded status mutations preserve the mutually exclusive census partition",
     expect(t.none).toBe(states.filter(s => s === "none").length)
     expect(t.passing + t.pending + t.none).toBe(t.rules)
   }), { seed: 20261103, numRuns: 100 })
-})
-
-test("watcher reruns external exclusions through Smithers without requiring a main change", () => {
-  const base = process.env.CENSUS_TEST_TMPDIR ?? join(import.meta.dir, "../../.cache")
-  mkdirSync(base, { recursive: true })
-  const dir = mkdtempSync(join(base, "census-watch-success-")), bin = join(dir, "bin"), out = join(dir, "out")
-  mkdirSync(bin); mkdirSync(out)
-  writeFileSync(join(bin, "jj"), '#!/bin/bash\nif [ "$1" = git ]; then exit 0; fi\necho aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n', { mode: 0o755 })
-  writeFileSync(join(bin, "smthrs"), '#!/bin/bash\necho "$*" >> "$CENSUS_STATE/calls"\nprintf "%s\\n" "$CENSUS_REVISION" > "$CENSUS_OUT/REVISION"\necho receipt > "$CENSUS_OUT/PERCENT"\n', { mode: 0o755 })
-  const run = () => spawnSync("bash", ["scripts/coverage-census-watch.sh"], {
-    cwd: new URL("../../", import.meta.url), encoding: "utf8",
-    env: { ...process.env, PATH: bin + ":" + process.env.PATH, CENSUS_OUT: out,
-      CENSUS_STATE: join(dir, "state"), CENSUS_ONCE: "1", CENSUS_SMTHRS: join(bin, "smthrs") }
-  })
-  try {
-    expect(run().status).toBe(0)
-    expect(run().status).toBe(0)
-    expect(readFileSync(join(dir, "state/calls"), "utf8").trim().split("\n")).toHaveLength(1)
-    mkdirSync(join(out, "not-rules"))
-    writeFileSync(join(out, "not-rules/a.csv"), "rule,reason\nabc,rationale\n")
-    expect(run().status).toBe(0)
-    expect(readFileSync(join(dir, "state/calls"), "utf8").trim().split("\n")).toHaveLength(2)
-    expect(readFileSync(join(dir, "state/calls"), "utf8")).toContain("target //:spec-coverage-census --jobs 1")
-  } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
 test("pending test titles, Go skip messages and pending markers can name stable rule ids", async () => {

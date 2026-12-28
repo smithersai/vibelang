@@ -527,17 +527,6 @@ do not count. Set `VIBELANG_BINARY` to a compiler built from the audited
 revision and `RULE_EVIDENCE_TMPDIR` to a disk scratch directory. The cheap
 default lists twin candidates without counting them.
 
-`scripts/coverage-census-watch.sh` fetches and checks `main@github` every
-15 minutes, rerunning the census when main changes (test-only changes can close
-gaps too), and when collector code or exclusion CSVs change. It uses a singleton lock and stores its PID, last check, fetch/run
-logs and history under `.cache/coverage-census-watch`.
-`CENSUS_OUT` and `CENSUS_STATE` override the destinations;
-`CENSUS_ONCE=1` performs one check. Collection or matching failures preserve the prior published
-inventory and retry on the next interval. `PERCENT` is published after both
-inventory files. Each refresh executes the registered Smithers target with a pinned revision.
-The target accepts `CENSUS_REVISION` and `CENSUS_OUT`; `CENSUS_SMTHRS`
-overrides the watcher's CLI path. Stop the watcher using its recorded PID.
-
 Run `bun test docs/tools/coverage-census.test.ts`, or
 `//:spec-coverage-census-test`, for snapshot, evidence, CSV and stable-ID
 regressions, including seeded mutation properties. No language tests are

@@ -16,10 +16,10 @@ VibeLang tracks work publicly across Smithers Cloud (`https://smithers.sh/smithe
 | `#8` | Implementation graded A | Compiler, runtime, and fuzz parity against the graded spec |
 | `#5` | TypeScript compatibility | VIP-42 `vibelang-typescript` shim and `tsc` tool interoperability |
 | `#19` | Real-world migration | Migrating Effect modules (`t3code`) to idiomatic VibeLang |
-| `#464` | Durable workflows | Backing `task` and `workflow` directly on Smithers durable engine |
-| `#466` | Agent evals and SDK | Moving hand-rolled agent shells to `@smthrs/agent` and `@smthrs/evals` |
-| `#471` | Fuzz campaign flow | Running continuous Go compiler fuzz campaigns as durable flows |
-| `#476` | Durable triggers | Replacing shell crons with durable Smithers schedules |
+| `#464` | Durable workflows | `task` and `workflow` compile to `@smthrs/flow` in the `vibelang-smithers` plugin. The 0.0.x engine stays on `maintenance/0.0.x` |
+| `#466` | Agent evals and SDK | `//.smithers:agent-evals` runs the `@smthrs/evals` suite. The live suite still starts agent CLIs itself |
+| `#471` | Fuzz campaign flow | The flow and the Go compiler it fuzzes are on `maintenance/0.0.x` |
+| `#476` | Durable triggers | The four `S.Cron` schedules are on `maintenance/0.0.x`. `main` has no schedules |
 
 ## How Contributors Pick Up Work
 
