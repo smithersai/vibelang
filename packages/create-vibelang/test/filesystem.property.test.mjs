@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -48,6 +48,47 @@ test("filesystem failures preserve obstacles and explain recovery for generated 
         if (state === "parent-file") assert.deepEqual([...readFileSync(obstacle)], sentinel)
         else if (state === "dangling-link") assert.ok(lstatSync(obstacle).isSymbolicLink())
         assert.ok(!existsSync(join(directory, target, "src/index.ts")))
+      } finally {
+        rmSync(directory, { recursive: true, force: true })
+      }
+    }
+  })
+})
+
+test("a new app has every source of the template and nothing generated in it", async () => {
+  const generated = ["node_modules", "dist", ".vibe", ".prototype", "bun.lock"]
+  await checkProperty(fc, {
+    name: "scaffold-skips-generated-files",
+    rule: "docs/user/src/setup/new-project.md: 1. Create the project; the app holds the starter sources only",
+    command: "node --test packages/create-vibelang/test/filesystem.property.test.mjs",
+    arbitrary: fc.uniqueArray(fc.record({
+      parent: fc.constantFrom("", "src", "src/nested"),
+      name: fc.constantFrom(...generated, "vibe", "distance", "node_modules2", ".vibes", "bun.lock.md"),
+      child: fc.constantFrom("", "index.js", "deep/index.js")
+    }), { maxLength: 8, selector: ({ parent, name }) => parent + "/" + name }),
+    numRuns: 40,
+    check: (entries) => {
+      const directory = mkdtempSync(join(tmpdir(), "create-vibelang-generated-"))
+      try {
+        const own = join(directory, "own")
+        for (const part of ["bin", "package.json", "template"]) {
+          cpSync(fileURLToPath(new URL("../" + part, import.meta.url)), join(own, part), { recursive: true })
+        }
+        for (const { parent, name, child } of entries) {
+          const file = join(own, "template", parent, name, child)
+          mkdirSync(join(file, ".."), { recursive: true })
+          writeFileSync(file, "x")
+        }
+        const result = spawnSync(process.execPath, [join(own, "bin/create-vibelang.mjs"), "app", "--no-install"], {
+          cwd: directory, encoding: "utf8"
+        })
+        assert.equal(result.status, 0, result.stderr)
+        const app = readdirSync(join(directory, "app"), { recursive: true }).map(path => path.replaceAll("\\", "/"))
+        assert.ok(["src/index.ts", "tsconfig.json", ".gitignore"].every(path => app.includes(path)))
+        for (const { parent, name, child } of entries) {
+          const path = [parent, name, child].filter(Boolean).join("/")
+          assert.equal(app.includes(path), !generated.includes(name), path)
+        }
       } finally {
         rmSync(directory, { recursive: true, force: true })
       }
