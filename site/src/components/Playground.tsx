@@ -148,12 +148,12 @@ export function Playground() {
       </div>
       <div className="vp-header__status">
         <button className="vp-btn" disabled={!!progress} onClick={() => { load(sample); setUrl('') }}>Reset example</button>
-        <button className="vp-btn vp-btn--primary" disabled={!verified || !!progress} onClick={download}>Export ZIP ↓</button>
+        <button className="vp-btn" disabled={!verified || !!progress} onClick={download}>Export ZIP ↓</button>
       </div>
     </header>
 
     <form className="vp-toolbar" onSubmit={event => { event.preventDefault(); if (!progress) void analyzeRepo() }}>
-      <input aria-label="Public GitHub repository" placeholder="https://github.com/owner/repo" required
+      <input aria-label="Public GitHub repository" placeholder="Public GitHub URL" required
         disabled={!!progress} value={url} onChange={event => setUrl(event.target.value)} />
       <button className="vp-btn vp-btn--primary" disabled={!!progress}>Analyze &amp; rewrite →</button>
       {progress && <button className="vp-btn" type="button" onClick={() => request.current?.abort()}>Cancel</button>}

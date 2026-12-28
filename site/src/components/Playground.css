@@ -9,7 +9,9 @@
   --vp-border: light-dark(#dfe3ee, #2e2e38);
   --vp-text: light-dark(#1b2232, #ececf4);
   --vp-muted: light-dark(#525d73, #a1a7bb);
-  --vp-accent: light-dark(#4f46e5, #a5a9ff);
+  --vp-accent: light-dark(#4338b8, #bdb3ff);
+  --vp-signal: #ffdc3d;
+  --vp-on-signal: #242032;
   --vp-accent-text: light-dark(#ffffff, #16161d);
   --vp-ok: light-dark(#15803d, #4ade80);
   --vp-warn: light-dark(#b45309, #fbbf24);
@@ -49,6 +51,17 @@
   margin-bottom: 1rem;
 }
 
+.vp-header__eyebrow::before {
+  content: "";
+  display: inline-block;
+  width: 1.75rem;
+  height: 4px;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+  border-radius: 2px;
+  background: var(--vp-signal);
+}
+
 .vp-header__eyebrow {
   color: var(--vp-accent);
   font-family: var(--vocs-font-family-mono);
@@ -75,6 +88,7 @@
 
 .vp-header__status {
   align-items: center;
+  flex-wrap: wrap;
   display: flex;
   gap: 0.5rem;
 }
@@ -212,7 +226,7 @@ button.vp-pill {
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.vp-btn:hover {
+.vp-btn:hover:not(:disabled) {
   border-color: var(--vp-accent);
 }
 
@@ -229,9 +243,28 @@ button.vp-pill:focus-visible,
 }
 
 .vp-btn--primary {
-  background: var(--vp-accent);
-  border-color: var(--vp-accent);
-  color: var(--vp-accent-text);
+  background: var(--vp-signal);
+  border-color: color-mix(in srgb, var(--vp-signal) 80%, var(--vp-on-signal));
+  color: var(--vp-on-signal);
+  box-shadow: 0 2px 3px #18192912;
+}
+
+.vp-btn--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--vp-signal) 92%, var(--vp-on-signal));
+  border-color: var(--vp-on-signal);
+}
+
+.vp-toolbar input:focus-visible,
+.vp-report summary:focus-visible,
+.vp-pane select:focus-visible {
+  outline: 2px solid var(--vp-accent);
+  outline-offset: 2px;
+}
+
+:is(.vp-header, .vp-toolbar) .vp-btn,
+.vp-toolbar input,
+.vp-pane select {
+  min-height: 44px;
 }
 
 .vp-btn--sm {
@@ -796,7 +829,7 @@ details.vp-report {
   border: 1px solid var(--vp-border);
   border-radius: 8px;
   min-width: 0;
-  min-height: 40px;
+  color: var(--vp-text);
   padding: 0 0.8rem;
   font: 0.85rem var(--vocs-font-family-mono);
 }
@@ -940,10 +973,22 @@ details.vp-report {
     margin-left: 0;
   }
 
+  .vp-header__status {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
   .vp-toolbar input,
   .vp-toolbar button {
+    box-sizing: border-box;
     width: 100%;
-    min-height: 44px;
+  }
+
+  .vp-toolbar input {
+    /* Avoid automatic zoom when focusing the repository field on iOS. */
+    font-size: 1rem;
+    flex-basis: 100%;
   }
 }
 

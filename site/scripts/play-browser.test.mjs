@@ -122,3 +122,29 @@ test('GitHub failure, recovery, inert source, file selection, omissions and ZIP'
   assert.match(strFromU8(entries['dialect/project.mjs']), /project-vocabulary/)
   assert.ok(!Object.keys(entries).some(path => /package.json|unknown.ts/.test(path)))
 })
+
+test('playground separates repository import from secondary actions on phones', async t => {
+  const page = await open(t, 320)
+  const primary = page.locator('.vibe-playground .vp-btn--primary')
+  assert.equal(await primary.count(), 1)
+  assert.match(await primary.textContent(), /Analyze/)
+  const header = page.locator('.vp-header__status button')
+  const [reset, download] = await Promise.all([header.first().boundingBox(), header.last().boundingBox()])
+  assert.ok(Math.abs(reset.width - download.width) <= 1)
+  assert.equal(reset.y, download.y)
+  assert.ok((await primary.boundingBox()).width > reset.width)
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme })
+    const input = page.getByLabel('Public GitHub repository')
+    await input.focus()
+    const style = await input.evaluate(el => {
+      const css = getComputedStyle(el)
+      return [css.fontSize, css.outlineStyle]
+    })
+    assert.ok(parseFloat(style[0]) >= 16)
+    assert.equal(style[1], 'solid')
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320)
+    assert.equal(await page.locator('.vp-toolbar .vp-btn').evaluate(el =>
+      getComputedStyle(el).backgroundColor), 'rgb(255, 220, 61)')
+  }
+})
