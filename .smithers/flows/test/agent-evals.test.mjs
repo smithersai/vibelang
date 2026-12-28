@@ -60,8 +60,8 @@ test("scripts/agent-evals/run.mjs is retired and smthrs eval discovers both suit
   assert.ok(names.includes("agent-evals-live"), `missing agent-evals-live in ${names}`);
 });
 
-// Each case runs the whole suite in its own process, so they run side by side.
-describe("agent-evals against its committed baseline (#466)", { concurrency: true }, () => {
+// Every run writes .smithers/.flows. Runs that start together on a clean checkout race to create its score store.
+describe("agent-evals against its committed baseline (#466)", { concurrency: false }, () => {
   test("the committed references pass and the untouched bases fail", async () => {
     const compared = await evaluate(path.join(repo, "scripts/agent-evals"), "committed");
     assert.equal(compared.status, 0, compared.stdout + compared.stderr);
