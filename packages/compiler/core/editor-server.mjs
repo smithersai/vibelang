@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import {
+  CodeActionKind,
   createConnection,
   DiagnosticSeverity,
   DidChangeWatchedFilesNotification,
+  MarkupKind,
   TextDocuments,
   TextDocumentSyncKind
 } from "vscode-languageserver/node"
@@ -19,7 +21,7 @@ function filePath(uri) {
 export function runStdio() {
   const connection = createConnection(process.stdin, process.stdout)
   const documents = new TextDocuments(TextDocument)
-  let workspace, timer, canWatch, canChangeFolders
+  let workspace, timer, canWatch, canChangeFolders, client
   let revision = 0
 
   connection.onInitialize((params) => {
@@ -27,6 +29,7 @@ export function runStdio() {
     workspace = new EditorWorkspace(roots?.length ? roots : [filePath(params.rootUri) ?? process.cwd()])
     canWatch = params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration
     canChangeFolders = params.capabilities.workspace?.workspaceFolders
+    client = params.capabilities.textDocument
     return {
       serverInfo: { name: manifest.name, version: manifest.version },
       capabilities: {
@@ -41,6 +44,9 @@ export function runStdio() {
         documentSymbolProvider: true,
         signatureHelpProvider: { triggerCharacters: ["(", ","] },
         renameProvider: { prepareProvider: true },
+        codeActionProvider: client?.codeAction?.codeActionLiteralSupport
+          ? { codeActionKinds: [CodeActionKind.QuickFix] }
+          : undefined,
         workspace: { workspaceFolders: { supported: true, changeNotifications: true } }
       }
     }
@@ -125,7 +131,13 @@ export function runStdio() {
       }
     }
   }
-  connection.onCompletion(request("completions", []))
+  // A client that does not accept Markdown gets the same text as plain text.
+  const markup = (value, formats) =>
+    value?.kind === MarkupKind.Markdown && !formats?.includes(MarkupKind.Markdown) ? { ...value, kind: MarkupKind.PlainText } : value
+  const completions = request("completions", [])
+  connection.onCompletion(async (params) => (await completions(params)).map((item) => item.documentation
+    ? { ...item, documentation: markup(item.documentation, client?.completion?.completionItem?.documentationFormat) }
+    : item))
   connection.onCompletionResolve(async (item) => {
     if (!workspace) return item
     try {
@@ -134,7 +146,11 @@ export function runStdio() {
       return item
     }
   })
-  connection.onHover(request("hover", null))
+  const hover = request("hover", null)
+  connection.onHover(async (params) => {
+    const result = await hover(params)
+    return result && { ...result, contents: markup(result.contents, client?.hover?.contentFormat) }
+  })
   connection.onDefinition(request("definitions", []))
   connection.onTypeDefinition(request("typeDefinitions", []))
   connection.onImplementation(request("implementations", []))
@@ -152,6 +168,16 @@ export function runStdio() {
   connection.onSignatureHelp(request("signatureHelp", null))
   connection.onPrepareRename(request("prepareRename", null))
   connection.onRenameRequest(request("rename", null, (params) => [params.newName]))
+  connection.onCodeAction(async (params, token) => {
+    const path = filePath(params.textDocument.uri)
+    if (!workspace || !path || (params.context.only && !params.context.only.includes(CodeActionKind.QuickFix))) return []
+    try {
+      const project = await workspace.project(path)
+      return token.isCancellationRequested ? [] : project.codeActions(path, params.range, params.context)
+    } catch {
+      return []
+    }
+  })
   connection.onShutdown(() => {
     clearTimeout(timer)
     ++revision

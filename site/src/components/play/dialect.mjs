@@ -4,6 +4,8 @@
 export default {
   name: 'project-vocabulary',
   forms: ['project declarations'],
+  // The editor completes each word and shows this text on hover.
+  keywords: options => Object.fromEntries(Object.entries(options ?? {}).map(([word, text]) => [word, 'Compiles to `' + text + '`.'])),
   transform({ source, fileName, options, typescript: ts }) {
     const candidates = new Map()
     let delta = 0

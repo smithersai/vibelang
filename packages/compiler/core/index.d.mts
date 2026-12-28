@@ -43,6 +43,10 @@ export interface LanguagePlugin {
   name: string
   phase?: "syntax" | "validation"
   forms: string[]
+  /** Markdown for each keyword an author types, or a function that returns it for the project's
+   *  options. The editor completes these keywords, and shows the text on hover where one of the
+   *  plugin's edits replaces the source from the keyword or from modifiers such as `export`. */
+  keywords?: Record<string, string> | ((options: unknown) => Record<string, string>)
   before?: string[]
   after?: string[]
   checkProject?(input: ProjectCheckInput): (PluginDiagnostic & { fileName: string })[]
@@ -66,6 +70,8 @@ export interface TransformResult {
   originalPosition(position: number, atEnd?: boolean): number
   generatedPosition(position: number, atEnd?: boolean): number
   isEditableSpan(start: number, length: number): boolean
+  /** The start of the authored range that a plugin replaced or deleted at `position`, if any. */
+  replacedFrom(position: number): number | undefined
 }
 
 /** Validate and return a VibeLang language plugin definition. */

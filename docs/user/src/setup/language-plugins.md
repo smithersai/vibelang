@@ -230,6 +230,7 @@ const header = /^([ \t]*(?:export[ \t]+)?)event(?=(?:[ \t]+[\w$]+)?[ \t]*(?:\{|\
 export default {
   name: "domain-events",
   forms: ["event"],
+  keywords: { event: "Declares a domain event, such as `event OrderPlaced { id: string }`." },
   transform({ source, fileName, typescript: ts }) {
     const lines = new Map() // The offset of each keyword, and of the line it is on.
     const column = (offset) => offset - source.lastIndexOf("\n", offset - 1) - 1
@@ -286,7 +287,11 @@ The fields and the name stay in place, so completion, hover, go-to-definition an
 
 Report an unfinished declaration on the narrowest useful range, such as its name, and lower it to something TypeScript can check. Offsets count UTF-16 code units, so put an emoji before an error when you test its range. A string `code` appears at the start of the message, after the plugin's name.
 
-The [plugin interface](https://github.com/smithersai/vibelang/blob/main/packages/compiler/core/index.d.mts) accepts text edits and diagnostics. It does not provide a declarative grammar or callbacks for custom completions, hover, rename or quick fixes. A new keyword has no TypeScript symbol of its own, and a diagnostic from `checkProject` does not register a quick fix.
+The [plugin interface](https://github.com/smithersai/vibelang/blob/main/packages/compiler/core/index.d.mts) accepts text edits, diagnostics and optional Markdown for each keyword. It does not provide a declarative grammar or callbacks for completions, hover, rename or quick fixes.
+
+A new keyword has no TypeScript symbol of its own, so describe it in `keywords`. If the words come from `options`, make `keywords` a function that receives them. The editor then completes the keyword where a declaration or expression can start, and shows the text when you hover it, if one of your edits replaces the source from that keyword or from modifiers before it, such as `export`. Use the text the author types as the key. `forms` names the syntax a plugin owns, so that two plugins cannot claim the same one, and those names do not appear in the editor.
+
+The language server offers TypeScript's own quick fixes, such as adding a missing import, when it can make the same change in your source. It leaves out a fix that would change text a plugin wrote. Diagnostics from `transform` and `checkProject` have no quick fixes.
 
 ## Sharing configurations
 

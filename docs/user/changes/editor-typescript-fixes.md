@@ -1,0 +1,1 @@
+The language server never offered TypeScript's quick fixes, so adding a missing import or correcting a misspelled name had to be done by hand. It now offers them in `.ts` and `.vibe` files when the same change can be made in your source, and leaves out a fix that would alter text a plugin wrote.

@@ -1,0 +1,1 @@
+A keyword added by a language plugin did not complete, and hovering it showed nothing. A plugin can now list its keywords with Markdown in `keywords`. The editor completes them and shows the text on hover.

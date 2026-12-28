@@ -43,6 +43,7 @@ export const Package = S.Package({
         S.file("//scripts/release/npm-pack.mjs"),
         S.file("//.github/workflows/core.yml"),
         S.file("//docs/user/src/setup/language-plugins.md"),
+        S.file("//site/src/components/play/dialect.mjs"),
         S.file("//scripts/legacy-forms.mjs"),
         S.file("//PACKAGE.ts"),
         S.file("PACKAGE.ts")

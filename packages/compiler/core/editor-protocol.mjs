@@ -83,6 +83,18 @@ export function range(document, start, length) {
   return { start: document.positionAt(start), end: document.positionAt(start + length) }
 }
 
+export const samePosition = (a, b) => comparePositions(a, b) === 0
+
+// The protocol sends no formatting options with a code action, so follow the document.
+export function formatSettings(text) {
+  const settings = ts.getDefaultFormatCodeSettings(text.includes("\r\n") ? "\r\n" : "\n")
+  // The smallest indent is the unit. A longer first one can be a wrapped line.
+  const indents = [...text.matchAll(/^(\t| {2,})[^\s*]/gm)].map(([, indent]) => indent)
+  if (indents[0] === "\t") settings.convertTabsToSpaces = false
+  else if (indents.length) settings.indentSize = settings.tabSize = indents.reduce((unit, indent) => indent === "\t" ? unit : Math.min(unit, indent.length), Infinity)
+  return settings
+}
+
 function comparePositions(a, b) {
   return a.line - b.line || a.character - b.character
 }

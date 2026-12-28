@@ -31,6 +31,8 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 
 - In a workspace with project references, fixing a syntax error in a plugin dependency could leave an editor warning in place until a restart. The editor now reloads the repaired plugin, and project ownership follows the file system’s case rules.
 
+- The language server never offered TypeScript's quick fixes, so adding a missing import or correcting a misspelled name had to be done by hand. It now offers them in `.ts` and `.vibe` files when the same change can be made in your source, and leaves out a fix that would alter text a plugin wrote.
+
 - The HTTP API, domain search, and upload examples now show how to pass values through `|>` and use `%` for the current value with their pinned 0.0.16 compiler.
 
 - Flat property-only object-pattern `match` expressions and `is` checks allocated a per-call `$matchCache()` object and wrapped each arm sequence in `try`/`catch`/`finally`, making object-pattern arms roughly 20× slower than `_tag` literal matching (#692). When every pattern observation reads static string keys on a single immutable subject without iterators, the compiler now lowers single-use keys to direct `in`/property reads and caches repeated keys in per-call stack locals while preserving VIP-7 observable-once semantics for getters and Proxies.
@@ -56,6 +58,8 @@ one, and update `vibelang`, `vibelang-runtime`, and `vibelang-vite` together.
 - With Python optimization enabled, the plugin composition command could report success without running its example programs. It now checks the output of both Node running the emitted JavaScript and `vibe run` running the original source.
 
 - When a language plugin threw an error, or both `page.vibe` and `page.vibe.ts` existed, `vibe -b` replaced the compiled file with an empty module. A failing plugin could also stop `vibe --watch` from noticing further edits, or end `vibe -b --force` with `Cannot set properties of undefined`. These commands now report the problem, keep the previous output and rebuild once it is fixed.
+
+- A keyword added by a language plugin did not complete, and hovering it showed nothing. A plugin can now list its keywords with Markdown in `keywords`. The editor completes them and shows the text on hover.
 
 - The proposal sidebar and page title showed stray backslashes around the SQL template in VIP-80. They now show the literal backticks.
 

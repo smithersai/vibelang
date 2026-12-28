@@ -6,19 +6,21 @@ import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path
 import { pathToFileURL, fileURLToPath } from "node:url"
 import ts from "typescript"
 import { TextDocument } from "vscode-languageserver-textdocument"
-import { CompletionItemKind, FileChangeType } from "vscode-languageserver/node"
+import { CodeActionKind, CompletionItemKind, FileChangeType, MarkupKind } from "vscode-languageserver/node"
 import {
   canonicalPath,
   completionKinds,
   formatCompletionDetails,
   formatHover,
+  formatSettings,
   formatSignatureHelp,
   highlightKind,
   mapNavigationTree,
   range,
+  samePosition,
   severity
 } from "./editor-protocol.mjs"
-import { loadPlugins } from "./index.mjs"
+import { loadPlugins, pluginKeywords } from "./index.mjs"
 import { createProject, findProject, languageConfig, owningConfig, pathKey } from "./project.mjs"
 
 const uri = (path) => pathToFileURL(path).href
@@ -202,6 +204,20 @@ class EditorProject {
     this.referenceRoots = new Map()
     this.readsReferencedSource = false
     this.notices = []
+    this.keywords = plugins.flatMap((configured) => {
+      const { name } = configured.plugin
+      try {
+        return Object.entries(pluginKeywords(configured)).map(([word, value]) =>
+          ({ word, plugin: name, documentation: { kind: MarkupKind.Markdown, value } }))
+      } catch (error) {
+        // The project still compiles, so keep its other editor features.
+        this.notices.push({
+          category: ts.DiagnosticCategory.Warning, code: 0, file: undefined, start: undefined, length: undefined,
+          messageText: error.message.startsWith(name) ? error.message : name + ": " + error.message
+        })
+        return []
+      }
+    })
     if (spec.tsconfig) workspace.configs.add(resolve(spec.tsconfig))
     if (spec.language) workspace.configs.add(resolve(spec.language))
     const system = {
@@ -447,6 +463,77 @@ class EditorProject {
       return result
     })
   }
+  // TypeScript's own fixes for the errors that touch a range.
+  codeActions(file, { start, end }, { diagnostics = [] } = {}) {
+    const path = this.virtual(resolve(file)),
+      doc = this.document(file)
+    if (!doc || !this.service.getProgram()?.getSourceFile(path)) return []
+    const settings = formatSettings(doc.getText())
+    const actions = new Map()
+    for (const issue of [...this.service.getSyntacticDiagnostics(path), ...this.service.getSemanticDiagnostics(path)]) {
+      if (issue.start === undefined) continue
+      const { start: from, length } = this.project.remap(issue)
+      if (from > doc.offsetAt(end) || from + length < doc.offsetAt(start)) continue
+      const place = range(doc, from, length)
+      const reported = diagnostics.filter(({ code, range }) =>
+        code === issue.code && samePosition(range.start, place.start) && samePosition(range.end, place.end))
+      const fixes = this.service.getCodeFixesAtPosition(path, issue.start, issue.start + issue.length, [issue.code], settings, {})
+      for (const { description: title, changes } of fixes) {
+        // Two errors can share one fix, such as a missing import.
+        const key = JSON.stringify([title, changes])
+        if (!actions.has(key)) {
+          const edit = this.authoredEdit(changes)
+          actions.set(key, edit && { title, kind: CodeActionKind.QuickFix, edit })
+        }
+        const action = actions.get(key)
+        if (action && reported.length) action.diagnostics = [...(action.diagnostics ?? []), ...reported]
+      }
+    }
+    return [...actions.values()].filter(Boolean)
+  }
+  authoredEdit(files) {
+    if (!files.length || files.some(({ isNewFile }) => isNewFile)) return undefined
+    const changes = Object.create(null)
+    for (const { fileName, textChanges } of files) {
+      const doc = this.document(fileName)
+      const edits = doc && this.project.authoredChanges(fileName, textChanges)
+      if (!edits) return undefined
+      changes[doc.uri] = edits.map(({ span, newText }) => ({ range: range(doc, span.start, span.length), newText }))
+    }
+    return { changes }
+  }
+  // Offer a plugin's keywords wherever TypeScript offers `class`:
+  // where a declaration or an expression can start.
+  keywordCompletions(file, pos, entries) {
+    if (!this.keywords.length || !entries.some(({ name, kind }) => name === "class" && kind === "keyword")) return []
+    const doc = this.document(file), end = doc.offsetAt(pos)
+    const line = doc.getText().slice(doc.offsetAt({ line: pos.line, character: 0 }), end)
+    return this.keywords.flatMap(({ word, plugin, documentation }) => {
+      let typed = Math.min(word.length, line.length)
+      while (!line.endsWith(word.slice(0, typed))) typed--
+      if (/[\w$]$/.test(line.slice(0, line.length - typed))) return []
+      return [{
+        label: word, kind: CompletionItemKind.Keyword, sortText: "15", detail: plugin, documentation,
+        textEdit: { range: range(doc, end - typed, typed), newText: word }
+      }]
+    })
+  }
+  keywordHover(file, pos) {
+    const projection = this.projected(this.virtual(resolve(file)))
+    if (!projection) return null
+    const doc = this.document(file), text = doc.getText(), offset = doc.offsetAt(pos)
+    for (const { word, documentation } of this.keywords) {
+      for (let start = Math.max(0, offset - word.length); start <= offset; start++) {
+        const continues = /[\w$]$/.test(word) && /[\w$]/.test(text[start + word.length] ?? "")
+        if (!text.startsWith(word, start) || continues) continue
+        const from = projection.replacedFrom(start)
+        // A plugin can replace a declaration from its modifiers on.
+        if (from !== undefined && /^(?:(?:export|default|declare|abstract)\s+)*$/.test(text.slice(from, start)))
+          return { contents: documentation, range: range(doc, start, word.length) }
+      }
+    }
+    return null
+  }
   completions(file, pos) {
     const cursor = this.position(file, pos)
     if (!cursor) return []
@@ -454,7 +541,11 @@ class EditorProject {
       includeCompletionsForModuleExports: false
     })
     const authoredFile = this.physical(cursor.path)
-    return (info?.entries ?? []).flatMap((entry) => {
+    const entries = info?.entries ?? []
+    const keywords = this.keywordCompletions(file, pos, entries)
+    const documented = new Set(keywords.map(({ label }) => label))
+    return keywords.concat(entries.flatMap((entry) => {
+      if (entry.kind === "keyword" && documented.has(entry.name)) return []
       const item = {
         label: entry.name,
         sortText: entry.sortText,
@@ -468,7 +559,7 @@ class EditorProject {
         item.textEdit = { range: target.range, newText: entry.insertText ?? entry.name }
       }
       return [item]
-    })
+    }))
   }
   resolveCompletion(item) {
     const meta = item?.data
@@ -495,10 +586,9 @@ class EditorProject {
   }
   hover(file, pos) {
     const cursor = this.position(file, pos)
-    if (!cursor) return null
-    const info = this.service.getQuickInfoAtPosition(cursor.path, cursor.offset)
+    const info = cursor && this.service.getQuickInfoAtPosition(cursor.path, cursor.offset)
     const target = info && this.location(cursor.path, info.textSpan, true)
-    return target ? formatHover(info, target.range) : null
+    return target ? formatHover(info, target.range) : this.keywordHover(file, pos)
   }
   definitions(file, pos) {
     const cursor = this.position(file, pos)

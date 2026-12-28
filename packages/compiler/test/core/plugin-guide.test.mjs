@@ -61,10 +61,15 @@ test("the guide's plugin keeps editor features on authored names and recovers fr
   assert.deepEqual(editor.diagnostics(file), [])
   assert.deepEqual(editor.completions(file, at(document, "data.total", 5)).map(item => item.label).sort(), ["id", "total"])
   assert.match(editor.hover(file, at(document, "data.total", 6)).contents[0].value, /total: number/)
+  assert.match(editor.hover(file, at(document, "event OrderPlaced", 1)).contents.value, /^Declares a domain event/)
   const [definition] = editor.definitions(file, at(document, "new OrderPlaced", 5))
   assert.equal(document.offsetAt(definition.range.start), source.indexOf("OrderPlaced"))
   const renamed = TextDocument.applyEdits(document, editor.rename(file, at(document, "new OrderPlaced", 5), "OrderPaid").changes[document.uri])
   assert.equal(renamed, source.replaceAll("OrderPlaced", "OrderPaid"))
+
+  const unfinished = open(source + "ev")
+  const keyword = editor.completions(file, unfinished.positionAt(source.length + 2)).find(item => item.label === "event")
+  assert.match(keyword.documentation.value, /^Declares a domain event/)
 
   // The word stays an ordinary name everywhere else, including at the start of a wrapped line.
   for (const text of [

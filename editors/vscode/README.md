@@ -1,6 +1,6 @@
 # VibeLang for VS Code and Cursor
 
-This extension starts the project's VibeLang language server and gives `.vibe` documents TypeScript highlighting. The language server loads the project's selected plugins. It supports diagnostics, completions, hover, go to definition, and rename.
+This extension starts the project's VibeLang language server and gives `.vibe` documents TypeScript highlighting. The language server loads the project's selected plugins. It supports diagnostics, completions, hover, go to definition, rename, and TypeScript's quick fixes.
 
 Install the VibeLang compiler in your project. Use **Extensions → Install from VSIX…** to install the matching extension from a local build. Open a trusted workspace containing a `.vibe` file or a `vibe.config.json`. Use **VibeLang: Show Language Server Output** to see which compiler started.
 

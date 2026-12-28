@@ -19,7 +19,22 @@ export function definePlugin(plugin) {
       throw new Error(plugin.name + ": " + key + " must list plugin names")
     }
   }
+  if (typeof plugin.keywords !== "function") checkKeywords(plugin.name, plugin.keywords)
   return plugin
+}
+
+function checkKeywords(name, keywords) {
+  if (keywords !== undefined && (!keywords || typeof keywords !== "object" || Array.isArray(keywords) ||
+      Object.entries(keywords).some(([word, text]) => !/^\S+$/.test(word) || typeof text !== "string"))) {
+    throw new Error(name + ": keywords must map each keyword to Markdown text")
+  }
+  return keywords
+}
+
+// The words can come from the project's options, as in a configurable vocabulary.
+export function pluginKeywords({ plugin, options }) {
+  const { keywords } = plugin
+  return (typeof keywords === "function" ? checkKeywords(plugin.name, keywords(options)) : keywords) ?? {}
 }
 
 function configEntries(configPath, observeConfig) {
@@ -228,6 +243,16 @@ export function transformSource(fileName, original, plugins, context = {}, onSta
     }
     return clamp(offset, source.length)
   }
+  // Where the authored range that a plugin replaced or deleted at this offset starts.
+  function replacedFrom(offset) {
+    for (let i = 0; i < stages.length; i++) {
+      const span = spanAt(stages[i], offset, false, "originalEnd")
+      if (!span) return undefined
+      if (!span.unchanged) return mapPosition(span.original, false, i)
+      offset = span.start + offset - span.original
+    }
+    return undefined
+  }
   function isEditableSpan(start, length) {
     if (start < 0 || length < 0 || start + length > source.length) return false
     for (let i = stages.length - 1; i >= 0; i--) {
@@ -237,5 +262,5 @@ export function transformSource(fileName, original, plugins, context = {}, onSta
     }
     return true
   }
-  return { source, hasEdits, diagnostics, originalPosition: mapFinalPosition, generatedPosition, isEditableSpan, inputs }
+  return { source, hasEdits, diagnostics, originalPosition: mapFinalPosition, generatedPosition, isEditableSpan, replacedFrom, inputs }
 }

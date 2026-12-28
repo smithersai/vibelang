@@ -206,6 +206,37 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure,
     return { ...diagnostic, file: authored(file), start, length: Math.max(0, end - start),
       relatedInformation: related }
   }
+  // TypeScript computes a code fix against generated text. Return the same fix
+  // for the authored text, or undefined unless transforming the fixed source
+  // gives the text TypeScript intended. Numbers may differ, because a plugin can
+  // put a source offset in a generated name.
+  function authoredChanges(path, changes) {
+    const file = files.get(resolve(path))
+    if (!file) return changes
+    if (changes.some(({ span }) => span.length && !file.isEditableSpan(span.start, span.length))) return undefined
+    const owner = file.owner ?? { plugins, context }
+    const apply = (text, edits) => edits.reduceRight((after, { span, newText }) =>
+      after.slice(0, span.start) + newText + after.slice(span.start + span.length), text)
+    const comparable = text => text.replace(/\d+/g, "0")
+    const intended = apply(file.source, changes)
+    // A fix that prints such a name goes stale when the offset moves.
+    const printed = changes.flatMap(({ newText }) => newText.match(/[\w$]*\d[\w$]*/g) ?? [])
+    const stale = printed.some(word => file.source.includes(word) && !file.original.includes(word))
+    // An insertion beside deleted text can go on either side of that text.
+    const after = changes.map(({ span }) => file.originalPosition(span.start))
+    const before = after.map((start, i) => (changes[i].span.length ? undefined : file.replacedFrom(start - 1)) ?? start)
+    for (const starts of before.some((start, i) => start !== after[i]) ? [after, before] : [after]) {
+      const result = changes.map(({ span, newText }, i) => ({ span: { start: starts[i], length: span.length }, newText }))
+      try {
+        const fixed = transformSource(file.fileName, apply(file.original, result), owner.plugins, { ...owner.context, projectCheck: true })
+        if (comparable(fixed.source) !== comparable(intended)) continue
+        if (!stale || fixed.source === intended) return result
+      } catch {
+        // The plugin rejects this edit.
+      }
+    }
+    return undefined
+  }
   const transformFailed = program => program.getSourceFiles().some(source => files.get(resolve(source.fileName))?.failed)
   function pluginDiagnostics(program, observe) {
     const result = []
@@ -281,7 +312,7 @@ export function createProject(plugins, system = ts.sys, context = {}, onFailure,
     }
     return result
   }
-  return { host, files, remap, pluginDiagnostics, transformFailed, physical }
+  return { host, files, remap, authoredChanges, pluginDiagnostics, transformFailed, physical }
 }
 
 export function compile(project, plugins, write = ts.sys.write) {
