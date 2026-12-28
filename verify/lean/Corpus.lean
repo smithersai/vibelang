@@ -45,6 +45,30 @@ theorem maintainsSeverity (delta : Nat) (events : List Event) :
     (events.map (shift delta)).map Event.level = events.map Event.level := by
   induction events <;> simp_all [shift]
 
+def errors (events : List Event) : List String :=
+  events.filterMap fun e => if e.level = "error" then some e.code else none
+
+def counts (events : List Event) : List (String × Nat) :=
+  let codes := errors events
+  codes.eraseDups.map fun code => (code, codes.count code)
+
+theorem shiftErrors (delta : Nat) (events : List Event) :
+    errors (events.map (shift delta)) = errors events := by
+  simp [errors, List.filterMap_map, Function.comp_def, shift]
+
+theorem shiftCounts (delta : Nat) (events : List Event) :
+    counts (events.map (shift delta)) = counts events := by
+  simp [counts, shiftErrors]
+
+theorem droppingErrorChangesCount (e : Event) (events : List Event) (h : e.level = "error") :
+    (errors (e :: events)).count e.code = (errors events).count e.code + 1 := by
+  simp [errors, h]
+
+theorem movedColumnDetected (delta : Nat) (e : Event) (column : Nat) (h : column ≠ e.column) :
+    shift delta { e with column } ≠ shift delta e := by
+  intro same
+  exact h (congrArg Event.column same)
+
 theorem combinedPadding (a b : Nat) (event : Event) :
     shift b (shift a event) = shift (a + b) event := by
   by_cases h : event.file = "main.vibe" <;> simp [shift, h, Nat.add_assoc]
@@ -55,5 +79,5 @@ def main : IO Unit := do
   let text ← (← IO.getStdin).getLine
   let .ok json := Json.parse text | throw (IO.userError "Malformed input")
   let .ok batches := fromJson? (α := List Corpus.Batch) json | throw (IO.userError "Malformed traces")
-  let predictions := batches.map fun b => b.original.map (Corpus.shift b.delta)
+  let predictions := batches.map fun b => (b.original.map (Corpus.shift b.delta), Corpus.counts b.original)
   IO.println (toJson predictions).compress

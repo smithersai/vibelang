@@ -92,6 +92,49 @@ test("unopened imports refresh without client file-watch notifications", async (
   assert.ok(project.diagnostics(consumer).some((issue) => issue.code === 2322))
 })
 
+test("repeated unwatched import edits respect open buffers and reveal the latest disk value on close", async (t) => {
+  const root = fixture(t)
+  config(root, true)
+  const provider = join(root, "provider.vibe")
+  const consumer = join(root, "consumer.ts")
+  const workspace = new EditorWorkspace([root])
+  t.after(() => workspace.reload())
+  const text = (invalid) => "ATTR export const value = " + (invalid ? '"bad"' : "42")
+  writeFileSync(provider, text(false))
+  workspace.update(doc(consumer, 'import { value } from "./provider.vibe.js"; const n: number = value'))
+  const project = await workspace.project(consumer)
+  assert.deepEqual(project.diagnostics(consumer), [])
+
+  // fded65ea9. State = disk type (number or string) × buffer (closed, number, string).
+  let open = false
+  let version = 0
+  const start = Date.now()
+  function visit(state) {
+    const disk = state % 2 === 1
+    const buffer = state < 2 ? undefined : state >= 4
+    writeFileSync(provider, text(disk))
+    const later = new Date(start + ++version * 2000)
+    utimesSync(provider, later, later)
+    if (buffer !== undefined) workspace.update(doc(provider, text(buffer), version))
+    else if (open) workspace.close(provider)
+    open = buffer !== undefined
+    const codes = project.diagnostics(consumer).map((issue) => issue.code)
+    assert.deepEqual(codes, (buffer ?? disk) ? [2322] : [], "edit " + version + ", state " + state)
+  }
+
+  for (let from = 0; from < 6; from++) {
+    for (let to = 0; to < 6; to++) {
+      visit(from)
+      visit(to)
+    }
+  }
+  let seed = 0xfded65ea
+  for (let i = 0; i < 64; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    visit((seed >>> 16) % 6)
+  }
+})
+
 test("configured navigation, diagnostics and rename map across edits and authored paths", async (t) => {
   const root = fixture(t)
   config(root, true)
@@ -546,7 +589,7 @@ test("a caret beside inserted text keeps completions, hover and rename on the wo
   // Lower "pipe expression" to "id(expression)". The closing parenthesis is an
   // insertion at the exact offset where the author is typing.
   writeFileSync(join(root, "wrap.mjs"), `export default {name: "wrap", forms: ["pipe"], transform({source}) {
-    return {edits: [...source.matchAll(/pipe ([^\\n]*)/g)].flatMap((m) => [
+    return {edits: [...source.matchAll(/pipe ([^\\r\\n]*)/g)].flatMap((m) => [
       {start: m.index, end: m.index + 5, text: "id("},
       {start: m.index + m[0].length, end: m.index + m[0].length, text: ")"}
     ])}
@@ -572,6 +615,33 @@ test("a caret beside inserted text keeps completions, hover and rename on the wo
     assert.equal(spelling(source, project.definitions(file, caret)[0].range), "obj")
     const edits = Object.values(project.rename(file, caret, "item").changes).flat()
     assert.deepEqual(edits.map((edit) => spelling(source, edit.range)), ["obj", "obj"])
+  }
+
+  // A closing parenthesis inserted before a line ending has two generated
+  // offsets. The caret on the authored word must stay to its left.
+  let seed = 0x46e130a1
+  for (let i = 0; i < 24; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    const prefix = "/*" + "😀".repeat(seed % 9) + "界".repeat((seed >>> 8) % 7) + "*/" + " ".repeat((seed >>> 16) % 13)
+    const line = prefix + "const r = pipe obj"
+    const lines = ["const id = <T,>(x: T) => x", "const obj = 1", line, ""]
+    const input = doc(file, lines.join(i % 2 ? "\r\n" : "\n"), i + 2)
+    workspace.update(input)
+    const editor = await workspace.project(file)
+    const caret = { line: 2, character: line.length }
+    const generated = editor.service.getProgram().getSourceFile(editor.virtual(file))
+    assert.equal(generated.text, input.getText().replace("pipe obj", "id(obj)"))
+    const start = { line: 2, character: line.length - 3 }
+    assert.equal(editor.position(file, start).offset, generated.text.lastIndexOf("obj"))
+    assert.equal(editor.position(file, caret).offset, generated.text.lastIndexOf(")"), "trial " + i)
+    assert.match(editor.hover(file, caret)?.contents[0].value ?? "", /const obj/, "trial " + i)
+    const edits = editor.rename(file, caret, "item").changes[input.uri]
+    assert.equal(edits.length, 2)
+    assert.deepEqual(edits.find((edit) => edit.range.start.line === 2), { range: { start, end: caret }, newText: "item" })
+    assert.deepEqual(edits.find((edit) => edit.range.start.line === 1), {
+      range: { start: { line: 1, character: 6 }, end: { line: 1, character: 9 } },
+      newText: "item"
+    })
   }
 })
 
