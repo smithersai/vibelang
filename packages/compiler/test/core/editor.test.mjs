@@ -546,7 +546,7 @@ test("a caret beside inserted text keeps completions, hover and rename on the wo
   // Lower "pipe expression" to "id(expression)". The closing parenthesis is an
   // insertion at the exact offset where the author is typing.
   writeFileSync(join(root, "wrap.mjs"), `export default {name: "wrap", forms: ["pipe"], transform({source}) {
-    return {edits: [...source.matchAll(/pipe ([^\\n]*)/g)].flatMap((m) => [
+    return {edits: [...source.matchAll(/pipe ([^\\r\\n]*)/g)].flatMap((m) => [
       {start: m.index, end: m.index + 5, text: "id("},
       {start: m.index + m[0].length, end: m.index + m[0].length, text: ")"}
     ])}
@@ -572,6 +572,33 @@ test("a caret beside inserted text keeps completions, hover and rename on the wo
     assert.equal(spelling(source, project.definitions(file, caret)[0].range), "obj")
     const edits = Object.values(project.rename(file, caret, "item").changes).flat()
     assert.deepEqual(edits.map((edit) => spelling(source, edit.range)), ["obj", "obj"])
+  }
+
+  // A closing parenthesis inserted before a line ending has two generated
+  // offsets. The caret on the authored word must stay to its left.
+  let seed = 0x46e130a1
+  for (let i = 0; i < 24; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    const prefix = "/*" + "😀".repeat(seed % 9) + "界".repeat((seed >>> 8) % 7) + "*/" + " ".repeat((seed >>> 16) % 13)
+    const line = prefix + "const r = pipe obj"
+    const lines = ["const id = <T,>(x: T) => x", "const obj = 1", line, ""]
+    const input = doc(file, lines.join(i % 2 ? "\r\n" : "\n"), i + 2)
+    workspace.update(input)
+    const editor = await workspace.project(file)
+    const caret = { line: 2, character: line.length }
+    const generated = editor.service.getProgram().getSourceFile(editor.virtual(file))
+    assert.equal(generated.text, input.getText().replace("pipe obj", "id(obj)"))
+    const start = { line: 2, character: line.length - 3 }
+    assert.equal(editor.position(file, start).offset, generated.text.lastIndexOf("obj"))
+    assert.equal(editor.position(file, caret).offset, generated.text.lastIndexOf(")"), "trial " + i)
+    assert.match(editor.hover(file, caret)?.contents[0].value ?? "", /const obj/, "trial " + i)
+    const edits = editor.rename(file, caret, "item").changes[input.uri]
+    assert.equal(edits.length, 2)
+    assert.deepEqual(edits.find((edit) => edit.range.start.line === 2), { range: { start, end: caret }, newText: "item" })
+    assert.deepEqual(edits.find((edit) => edit.range.start.line === 1), {
+      range: { start: { line: 1, character: 6 }, end: { line: 1, character: 9 } },
+      newText: "item"
+    })
   }
 })
 
