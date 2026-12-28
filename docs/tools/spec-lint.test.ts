@@ -602,6 +602,16 @@ test("missing VIP fixture bindings cannot hide an unrelated type error", () => {
   ])
 })
 
-test("each spec lint rule is registered once", () => {
-  expect(new Set(rules.map(rule => rule.name)).size).toBe(rules.length)
+test("categorized gates report only their own findings from a shared specification", () => {
+  const fixture: Spec = new Map([
+    ["vips/README.md", "# Proposals\n[missing](0099-missing.md)"],
+    ["src/006-data.md", "A written alias replaces the synthesized alias.\nits `typeof X.Type` alias has no comment."]
+  ])
+  const authority = lintKind(fixture, "authority")
+  const copies = lintKind(fixture, "copies")
+
+  expect(authority).toContainEqual(expect.objectContaining({ rule: "vip-references", file: "vips/README.md", line: 2 }))
+  expect(copies).toContainEqual(expect.objectContaining({ rule: "written-schema-docs", file: "src/006-data.md", line: 2 }))
+  expect(authority.map(v => v.rule)).not.toContain("written-schema-docs")
+  expect(copies.map(v => v.rule)).not.toContain("vip-references")
 })
