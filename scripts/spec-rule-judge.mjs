@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync, rmSync 
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const VERSION = "spec-rule-judge/v5";
+export const VERSION = "spec-rule-judge/v6";
 export const MODEL = "gpt-6-luna";
 export const hash = (x) => createHash("sha256").update(typeof x === "string" ? x : JSON.stringify(x)).digest("hex");
 export const schema = {
@@ -97,36 +97,47 @@ export function authoritiesFrom(vips, external) {
 const diagnosticPath = (p) => p.startsWith("typescript/tsc/internal/") &&
   (/(?:^|\/)(?:[^/]*_)?diagnostics\.go$/.test(p) ||
     p.endsWith("/diagnostics/diagnosticMessages.json"));
+// File headers are meaningful only outside a hunk. Inside it even "+++ b/"
+// can be source text. Count both ranges to recognize the next file header.
+function* changes(diff) {
+  let before = "", after = "", oldLine, newLine, removed = 0, added = 0;
+  for (const text of diff.split("\n")) {
+    const hunk = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(text);
+    if (hunk) {
+      oldLine = Number(hunk[1]); removed = Number(hunk[2] ?? 1);
+      newLine = Number(hunk[3]); added = Number(hunk[4] ?? 1);
+    } else if (text.startsWith("diff --git ")) {
+      before = after = ""; removed = added = 0;
+    } else if (!removed && !added) {
+      if (text.startsWith("--- ")) before = text.slice(4).replace(/^a\//, "");
+      if (text.startsWith("+++ ")) after = text.slice(4).replace(/^b\//, "");
+    } else if (text.startsWith("+")) {
+      added--;
+      yield { marker: "+", path: after, line: newLine++, quote: text.slice(1) };
+    } else if (text.startsWith("-")) {
+      removed--;
+      yield { marker: "-", path: before, line: oldLine++, quote: text.slice(1) };
+    } else if (text.startsWith(" ")) {
+      removed--; added--; oldLine++; newLine++;
+    }
+  }
+}
+
 // Keep old line numbers but remove deleted text from contradiction context.
 export function retainedSources(sources, diff) {
   const removed = new Map();
-  let path, line = 0;
-  for (const text of diff.split("\n")) {
-    if (text.startsWith("--- a/")) { path = text.slice(6); continue; }
-    const hunk = /^@@ -(\d+)(?:,\d+)? \+/.exec(text);
-    if (hunk) { line = Number(hunk[1]); continue; }
-    if (text.startsWith("diff --git")) { path = undefined; continue; }
-    if (!path || !line) continue;
-    if (text.startsWith("-")) {
-      if (!removed.has(path)) removed.set(path, new Set());
-      removed.get(path).add(line++);
-    } else if (text.startsWith(" ")) line++;
+  for (const { marker, path, line } of changes(diff)) {
+    if (marker !== "-") continue;
+    if (!removed.has(path)) removed.set(path, new Set());
+    removed.get(path).add(line);
   }
   return sources.map((s) => ({ ...s, text: s.text.split("\n").map((text, n) =>
     removed.get(s.id)?.has(n + 1) ? "" : text).join("\n") }));
 }
 export function additionsIndex(diff) {
-  let path = "", line = 0, n = 0;
   const items = [];
-  for (const text of diff.split("\n")) {
-    if (text.startsWith("+++ b/")) { path = text.slice(6); continue; }
-    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)/.exec(text);
-    if (hunk) { line = Number(hunk[1]); continue; }
-    if (text.startsWith("diff --git")) { path = ""; continue; }
-    if (text.startsWith("+") && !text.startsWith("+++")) {
-      if (text.slice(1).trim()) items.push({ ref: "D" + String(++n).padStart(5, "0"), path, line, quote: text.slice(1) });
-      line++;
-    } else if (text.startsWith(" ")) line++;
+  for (const { marker, path, line, quote } of changes(diff)) {
+    if (marker === "+" && quote.trim()) items.push({ ref: "D" + String(items.length + 1).padStart(5, "0"), path, line, quote });
   }
   return items;
 }
@@ -160,7 +171,7 @@ export function collectEntry({ repo, revision = "@", base, decisions }) {
     authorities: authoritiesFrom(vips, external), existing: retainedSources(existing, diff), missing };
 }
 export function addedText(diff) {
-  return diff.split("\n").filter((l) => l.startsWith("+") && !l.startsWith("+++")).map((l) => l.slice(1)).join("\n");
+  return [...changes(diff)].filter(item => item.marker === "+").map(item => item.quote).join("\n");
 }
 export function validateVerdict(value, input) {
   if (!value || !Array.isArray(value.rules) || !Array.isArray(value.contradictions)) throw new Error("invalid verdict shape");
@@ -320,6 +331,11 @@ export async function judge(input, { cache, timeoutMs = 180000, invoke = luna, w
     if (existsSync(file)) return cached();
     warning("another judge owns this revision; no second model call");
     return { ...identity, key, status: "unavailable", warning: "judge lock timeout", verdict: null, cacheHit: false };
+  }
+  // Another process may have published and released the lock since the miss.
+  if (existsSync(file)) {
+    try { return cached(); }
+    finally { rmSync(lock, { recursive: true, force: true }); }
   }
   const dir = join(cache, key + ".work");
   let result;

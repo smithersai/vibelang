@@ -85,15 +85,25 @@ test("a broken shared module blocks through a reused diagnostic", t => {
   assert.ok(result.environmentDiagnostics.some(item => /Cannot find name 'Missing'/.test(item.diagnostic) && item.blocking))
 })
 
-test("a module checks again in a group whose global scope differs", t => {
+test("a module checks again when a reused comparison has another global scope", t => {
   const { before, after } = fixture(t, {
     shared: "export interface Shared { value: string }\nexport declare const late: LateGlobal;\n",
     extra: { "late.d.ts": "export {}\ndeclare global { interface LateGlobal { late: true } }\n" },
   })
-  for (const dir of [before, after])
-    put(join(dir, "e0.d.ts"), `import "./late.js";\nimport type { Shared } from "./shared.js";\nexport declare const value0: Shared;\n`)
-  const { on } = same(before, after)
-  assert.ok(on.checked.get(join(before, "shared.d.ts")) >= 2, "the augmentation's group is another environment")
+  const entry = join(before, "e0.d.ts"), plain = readFileSync(entry, "utf8")
+  for (const dir of [before, after]) put(join(dir, "e0.d.ts"), `import "./late.js";\n${plain}`)
+  const { ts, counts } = observed(), identityReuse = { files: new Map(), nominal: new Map() }
+  const compare = () => compareApiIdentity(ts, before, after, { ...options, identityReuse })
+  // Every entry group keeps the entry that reaches the augmentation.
+  const complete = compare()
+  assert.equal(complete.comparisonComplete, true, JSON.stringify(complete))
+  assert.equal(complete.identical, true, JSON.stringify(complete))
+  assert.equal(counts.checked.get(join(before, "shared.d.ts")), 1)
+  for (const dir of [before, after]) put(join(dir, "e0.d.ts"), plain)
+  const missing = compare()
+  assert.equal(counts.checked.get(join(before, "shared.d.ts")), 2, "the same text in another scope is another check")
+  assert.equal(missing.comparisonComplete, false)
+  assert.ok(missing.environmentDiagnostics.some(item => /Cannot find name 'LateGlobal'/.test(item.diagnostic)))
 })
 
 test("a saved nominal alignment keeps equal classes equal and a changed class different", t => {

@@ -6,7 +6,7 @@ pinned stock TypeScript compiler API with
 `(cd docs/tools && bun install --frozen-lockfile)` first. The checker reads
 both inputs without writing to them. Compiler selection never searches either
 input or its ancestors: the default uses the checkout's pinned installations
-in `docs/tools`, `packages/runtime` or `experiments`. To deliberately use a
+in `docs/tools` or `experiments` (also the runtime package on maintenance/0.0.x). To deliberately use a
 different compiler, add `--typescript <directory>`, where `directory` resolves
 the requested `typescript` package. This executes that compiler's JavaScript;
 an unavailable or invalid requested compiler exits `2` without falling back.
@@ -189,9 +189,16 @@ Workers are replaced after 128 completed requests; crashes and cancellations
 fail the input without retrying it. Worker cleanup precedes CPU-budget
 accounting so child CPU remains included. Unit-test workers stop before a fuzz budget window opens. Each scope reports worker probes, failures, dependency-cache hits and child CPU without source payloads.
 
-Run `smthrs test //:api-identity-test`, or
-`node --test scripts/api-identity*.test.mjs`, for the regression corpus and
-the property that harmless rewrites pass while a semantic mutation fails.
+With the docs/tools dependencies installed, run the standalone modular checks
+from the repository root.
+
+```sh
+node --test scripts/api-identity.test.mjs scripts/api-identity-conditions.test.mjs scripts/api-identity-wildcard-conditions.test.mjs scripts/api-identity-batch-ambient.test.mjs scripts/api-identity-provenance.test.mjs scripts/api-identity-ownership.test.mjs
+```
+
+The comparison pairs resolutions by subpath, import or require mode and the
+active custom conditions on either side. It reports an unavailable comparison
+above eight distinct custom conditions per subpath to bound the number of resolutions.
 
 Migration snapshots can also supply `beforeResolutions` and
 `afterResolutions`: arrays of `[declarationFile, moduleSpecifier, targetFile]`
@@ -199,11 +206,9 @@ recorded while the original package metadata was available. The checker then
 resolves those edges inside each frozen declaration tree, including package
 aliases, instead of reading changing source files in the working package.
 
-The standalone migrate flow includes generated copies of the checker under
-`.smithers/flows/migrate/lib/`. Edit the canonical `scripts/` sources, then run
-`node scripts/sync-api-identity.mjs --write`. Both `docs:check` and
-`//:api-identity-test` check their freshness so a staged flow keeps the same
-implementation without depending on files outside its stage.
+The generated migrate flow, its freshness check and regression suites that
+require the former runtime package belong to the maintenance/0.0.x checkout.
+The modular checker runs directly from scripts/ and has no generated copy.
 
 Published JSON assets, including wildcard targets, stay in the comparison. They
 use stock TypeScript's `resolveJsonModule` types and value widening: changing
@@ -519,14 +524,6 @@ fail assignability.
 
 
 
-
-The dedicated target's cache inputs are declared in `api-inputs.ts` and
-covered by real SDK key and replay fixtures. Unrelated compiler Go edits,
-acceptance cases, user prose and generated site pages reuse its successful
-result. Checker code, corpus, specification chapters, package sources,
-staged copies, root JSON configurations and install declarations still invalidate it. See
-[the build graph](build.md) before adding another repository input to an API
-test.
 
 The generated-tag exception also preserves authored JSDoc block counts: repeated prose blocks remain a difference even when TypeScript coalesces identical documentation text.
 Within a comparison, the optional diagnostic path reuses the exact program supplied for the first original or normalized diagnostic group; later groups remain fresh. The fuzz worker materializes ambient documentation on demand for the same closure proof. Shared physical modules need no such proof; distinct closures still request their full documentation. Programs and checkers remain local to one comparison.

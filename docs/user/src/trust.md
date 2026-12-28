@@ -566,7 +566,7 @@ Two examples hold a small converted program beside its Effect TypeScript origina
 
 In the run described under [Example projects](#example-projects), both suites passed: 10 tests for `foldkit-app` and 4 tests for `alchemy-stack`.
 
-The migrate flow, the tool that converted the four projects, has a test corpus of 429 files in its `flows/migrate/test/corpus` directory, which the `find` commands below locate. Each file records one situation that a conversion met, such as a bundler alias or a source-extension allowlist, and a test of the flow replays it. 410 of the files are named for the project that they came from: 122 from opencode, 96 from t3code, 67 from Alchemy, 66 from Foldkit, and 59 from the flow tool's own projects. The other 19 have names that start with no project, such as `setup-compile-layout.json`. The corpus tests the conversion tool. It does not test the converted projects, and this page did not run the flow's tests.
+At the measured 0.0.15 revisions, the tool that converted the four projects had 429 test files in `flows/migrate/test/corpus`. Run the corpus counts below at those revisions. The modular checkout no longer includes that directory. Each file records one situation that a conversion met, such as a bundler alias or a source-extension allowlist, and a test of the flow replays it. 410 of the files are named for the project that they came from: 122 from opencode, 96 from t3code, 67 from Alchemy, 66 from Foldkit, and 59 from the flow tool's own projects. The other 19 have names that start with no project, such as `setup-compile-layout.json`. The corpus tests the conversion tool. It does not test the converted projects, and this page did not run the flow's tests.
 
 ### Commands
 
@@ -588,7 +588,7 @@ gh api 'repos/smithersai/alchemy/actions/runs?branch=vibe-alpha' --jq .total_cou
 # Sub-issues of a tracking issue, by how they were closed (16 Alchemy, 17 Foldkit, 18 opencode, 19 t3code)
 gh api repos/smithersai/vibelang/issues/16/sub_issues --paginate --jq '.[] | .state + " " + .state_reason' | sort | uniq -c
 
-# In this repository: corpus entries (429), entries per project, and entries named for no project (19)
+# In the historical checkout, count corpus entries (429), entries per project, and entries named for no project (19)
 find . -maxdepth 6 -path '*/flows/migrate/test/corpus/*' -not -path './node_modules/*' | wc -l
 find . -maxdepth 6 -path '*/flows/migrate/test/corpus/*' -not -path './node_modules/*' \
   | sed -E 's#.*/##; s/-.*//' | sort | uniq -c | sort -rn | head -5

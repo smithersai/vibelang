@@ -124,3 +124,27 @@ test("property: provenance excludes shadowed mutations and retains selected muta
     }, { selected: String(literal), shadow, hidden }),
   })
 })
+
+test("installed and standalone inputs own their errors but exclude their dependencies", () => {
+  const root = mkdtempSync(join(tmpdir(), "api-ownership-"))
+  try {
+    for (const layout of ["standalone", "node_modules/pkg"]) {
+      const dirs = ["before", "after"].map(side => join(root, side, layout))
+      const valid = 'import "bad"; export type Value = string;'
+      for (const dir of dirs) {
+        mkdirSync(join(dir, "node_modules/bad"), { recursive: true })
+        writeFileSync(join(dir, "node_modules/bad/index.d.ts"), "export type Bad = Missing;")
+        writeFileSync(join(dir, "index.d.ts"), valid)
+      }
+      const check = () => guardedCompare(...dirs, { includeComparedFiles: true })
+      const clean = check()
+      assert.equal(clean.identical, true, JSON.stringify(clean))
+      assert.ok(clean.environmentDiagnostics.some(d => !d.blocking && /TS2304/.test(d.diagnostic)))
+      writeFileSync(join(dirs[1], "index.d.ts"), 'import type { Private } from "./missing"; ' + valid)
+      const failed = check()
+      assert.equal(failed.comparisonComplete, false, JSON.stringify(failed))
+      assert.ok(failed.environmentDiagnostics.some(d => d.blocking && /TS2307/.test(d.diagnostic)))
+      assert.deepEqual(failed.comparedFiles, { before: [join(dirs[0], "index.d.ts")], after: [join(dirs[1], "index.d.ts")] })
+    }
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
