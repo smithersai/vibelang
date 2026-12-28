@@ -21,6 +21,13 @@ const docs = S.Filegroup({
   ])
 })
 const node = S.Host.bin("node")
+const workerTests = S.Shell.Test({
+  summary: "Exercise booking delivery, private diagnostics, setup failures and domain redirects offline.",
+  shell: "node --test docs/intake/*.test.mjs docs/redirect/*.test.mjs",
+  data: [S.Filegroup({ srcs: S.glob(["docs/intake/*", "docs/redirect/*"]) })],
+  tools: [node],
+  sandbox: "none"
+})
 const docsCheck = S.Shell.Test({
   summary: "Build the documentation and check the rendered homepage, onboarding and plugin guide.",
   shell: "npm run build --prefix site",
@@ -43,6 +50,7 @@ export const Package = S.Package({
     "docs-sources": docs,
     "wiki-notes": S.Filegroup({ srcs: [S.glob("docs/wiki/**/*.md")] }),
     "docs-check": docsCheck,
+    "worker-tests": workerTests,
     "release-notes": S.Shell.Test({
       summary: "Validate unreleased change entries and the assembled notes before submission.",
       shell: "node --test docs/tools/release-changes.test.mjs",
@@ -60,7 +68,7 @@ export const Package = S.Package({
     "packed-install": packedInstall,
     "core-suite": S.Suite({
       summary: "Check language core, starter, and project documentation.",
-      tests: [Packages["compiler-test"], Packages["starter-test"], docsCheck]
+      tests: [Packages["compiler-test"], Packages["starter-test"], docsCheck, workerTests]
     })
   }
 })

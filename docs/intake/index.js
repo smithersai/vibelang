@@ -160,6 +160,15 @@ export function formatBookingText(booking) {
   return lines.join("\n")
 }
 
+// Only errors created here can contribute a status. Network exceptions and
+// provider error payloads must never be copied to telemetry.
+class DeliveryFailure extends Error {
+  constructor(status = null) {
+    super("delivery failed")
+    this.status = Number.isInteger(status) && status >= 100 && status < 600 ? status : null
+  }
+}
+
 async function sendTelegram(env, text, fetchImpl) {
   const response = await fetchImpl(
     `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`,
@@ -173,7 +182,7 @@ async function sendTelegram(env, text, fetchImpl) {
       }),
     },
   )
-  if (!response.ok) throw new Error(`telegram status ${response.status}`)
+  if (!response.ok) throw new DeliveryFailure(response.status)
 }
 
 async function sendSlack(env, booking, text, fetchImpl) {
@@ -196,7 +205,7 @@ async function sendSlack(env, booking, text, fetchImpl) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ text, blocks }),
   })
-  if (!response.ok) throw new Error(`slack status ${response.status}`)
+  if (!response.ok) throw new DeliveryFailure(response.status)
 }
 
 // The Linear issue id for one webhook body: a UUID (version 4 layout) taken
@@ -249,16 +258,16 @@ async function sendLinear(env, booking, text, fetchImpl, issueId) {
       { input },
       fetchImpl,
     )
-    if (!response.ok) failure = `linear status ${response.status}`
-    else if (!(await response.json())?.data?.issueCreate?.success) failure = "linear issueCreate failed"
-  } catch (error) {
-    failure = `linear request failed: ${error?.message ?? error}`
+    if (!response.ok) failure = new DeliveryFailure(response.status)
+    else if (!(await response.json())?.data?.issueCreate?.success) failure = new DeliveryFailure()
+  } catch {
+    failure = new DeliveryFailure()
   }
   if (failure === undefined) return
   // A create that fails because the id is taken is a delivery that already
   // happened. Ask Linear instead of reading its error text.
-  if (await linearIssueExists(env, issueId, fetchImpl)) return
-  throw new Error(failure)
+  if (await linearIssueExists(env, issueId, fetchImpl)) return "confirmed_existing"
+  throw failure
 }
 
 async function sendAttio(env, booking, fetchImpl) {
@@ -284,7 +293,7 @@ async function sendAttio(env, booking, fetchImpl) {
       }),
     },
   )
-  if (!response.ok) throw new Error(`attio status ${response.status}`)
+  if (!response.ok) throw new DeliveryFailure(response.status)
 }
 
 function buildBookingTarget(env, url) {
@@ -416,14 +425,21 @@ function localLedger(key) {
 // Sinks that an earlier attempt at the same webhook body already reached: the
 // ones this isolate recorded, plus the ones in the INTAKE_DELIVERIES KV
 // namespace when it is bound, which other isolates also see.
-async function readDelivered(env, key) {
+async function readDelivered(env, key, diagnostic) {
   const ledger = localLedger(key)
   if (env.INTAKE_DELIVERIES) {
     try {
       const stored = JSON.parse((await env.INTAKE_DELIVERIES.get(key)) ?? "[]")
-      if (Array.isArray(stored)) for (const name of stored) if (typeof name === "string") ledger.names.add(name)
+      if (Array.isArray(stored)) {
+        for (const name of stored) {
+          if (["telegram", "slack", "linear", "attio"].includes(name)) ledger.names.add(name)
+          else diagnostic.kvReadFailed = true
+        }
+      } else {
+        diagnostic.kvReadFailed = true
+      }
     } catch {
-      // An unreadable record costs a duplicate, never a booking.
+      diagnostic.kvReadFailed = true
     }
   }
   return ledger.names
@@ -432,7 +448,7 @@ async function readDelivered(env, key) {
 // Records one sink as reached, at once: a retry or an overlapping delivery
 // must see it even if a slower sink is still pending or fails later. Writes
 // for one key are chained so the last write always holds every sink.
-function recordDelivered(env, key, name) {
+function recordDelivered(env, key, name, diagnostic) {
   const ledger = localLedger(key)
   ledger.names.add(name)
   if (!env.INTAKE_DELIVERIES) return ledger.writes
@@ -440,7 +456,7 @@ function recordDelivered(env, key, name) {
     try {
       await env.INTAKE_DELIVERIES.put(key, JSON.stringify([...ledger.names]), { expirationTtl: DELIVERY_TTL_SECONDS })
     } catch {
-      // Deduplication across isolates is best effort: a lost record costs a duplicate, never a booking.
+      diagnostic.kvWriteFailed = true
     }
   })
   return ledger.writes
@@ -471,38 +487,56 @@ async function serializeDelivery(key, run) {
 // Sends the booking to every configured sink. The webhook is acknowledged
 // (200) only when no sink failed; any failure answers 502 so the sender
 // retries, and the retry skips the sinks recorded as already delivered.
-async function deliverBooking(env, booking, text, rawBody, fetchImpl) {
+async function deliverBooking(env, booking, text, rawBody, fetchImpl, diagnostic) {
   const key = await deliveryKey(rawBody)
   const { tasks, skipped } = planDeliveries(env, booking, text, fetchImpl, key)
   return serializeDelivery(key, async () => {
-    const already = new Set(await readDelivered(env, key))
+    const already = new Set(await readDelivered(env, key, diagnostic))
+    const sinks = {}
+    diagnostic.sinks = sinks
+    diagnostic.failureStatus = {}
+    for (const name of skipped) sinks[name] = "skipped"
+    for (const [name] of tasks) {
+      if (already.has(name)) sinks[name] = "already_delivered"
+    }
     const failedNames = new Set()
     await Promise.all(
       tasks
         .filter(([name]) => !already.has(name))
         .map(async ([name, send]) => {
           try {
-            await send()
-          } catch {
+            const result = await send()
+            sinks[name] = result === "confirmed_existing" ? result : "sent"
+          } catch (error) {
+            sinks[name] = "failed"
+            diagnostic.failureStatus[name] = error instanceof DeliveryFailure ? error.status : null
             failedNames.add(name)
             return
           }
-          await recordDelivered(env, key, name)
+          await recordDelivered(env, key, name, diagnostic)
         }),
     )
     const names = tasks.map(([name]) => name)
     const delivered = names.filter((name) => !failedNames.has(name))
     const failed = names.filter((name) => failedNames.has(name))
     const body = { ok: failed.length === 0, event: booking.event, delivered, failed, skipped }
-    if (failed.length > 0) return json({ ...body, retryable: true }, 502)
+    if (failed.length > 0) {
+      diagnostic.outcome = "delivery_failed"
+      return json({ ...body, retryable: true }, 502)
+    }
+    if (!tasks.length) diagnostic.outcome = skipped.length ? "skipped" : "no_sinks"
+    else if (names.every(name => already.has(name))) diagnostic.outcome = "duplicate"
+    else diagnostic.outcome = names.some(name => sinks[name] === "sent") ? "delivered" : "confirmed_existing"
     return json(body)
   })
 }
 
-export async function handleRequest(request, env = {}, fetchImpl = fetch) {
+async function routeRequest(request, env, fetchImpl, diagnostic) {
   const url = new URL(request.url)
 
   if (request.method === "GET" && url.pathname === "/health") {
+    diagnostic.route = "health"
+    diagnostic.outcome = "health"
     return json({
       ok: true,
       bookingConfigured: Boolean(buildBookingTarget(env, url)),
@@ -523,7 +557,9 @@ export async function handleRequest(request, env = {}, fetchImpl = fetch) {
       url.pathname === "/book/consulting" ||
       url.pathname === "/book/fde")
   ) {
+    diagnostic.route = "booking"
     const target = buildBookingTarget(env, url)
+    diagnostic.outcome = target ? "redirect" : "fallback"
     if (target) {
       return new Response(null, {
         status: 302,
@@ -537,6 +573,8 @@ export async function handleRequest(request, env = {}, fetchImpl = fetch) {
   }
 
   if (request.method === "POST" && url.pathname === "/webhooks/cal") {
+    diagnostic.route = "webhook"
+    diagnostic.outcome = "rejected"
     if (!env.CAL_WEBHOOK_SECRET) {
       return json({ ok: false, error: "webhook secret not configured" }, 503)
     }
@@ -555,19 +593,48 @@ export async function handleRequest(request, env = {}, fetchImpl = fetch) {
     }
 
     if (body?.triggerEvent === "PING") {
+      diagnostic.outcome = "ping"
       return json({ ok: true, event: "PING" })
     }
     if (!HANDLED_EVENTS.has(body?.triggerEvent)) {
+      diagnostic.outcome = "ignored"
       return json({ ok: true, event: String(body?.triggerEvent ?? "UNKNOWN"), ignored: true })
     }
 
     const booking = extractBooking(body)
     const text = formatBookingText(booking)
 
-    return deliverBooking(env, booking, text, rawBody, fetchImpl)
+    diagnostic.bookingEvent = body.triggerEvent
+    return deliverBooking(env, booking, text, rawBody, fetchImpl, diagnostic)
   }
 
   return json({ ok: false, error: "not found" }, 404)
+}
+
+// All fields except the generated request ID and timings have bounded values.
+// Keep the booking, delivery key, exception and URL out of this object.
+export async function handleRequest(request, env = {}, fetchImpl = fetch, emit = console.info) {
+  const started = performance.now()
+  const diagnostic = {
+    event: "intake.request",
+    requestId: crypto.randomUUID(),
+    route: "unmatched",
+    outcome: "not_found",
+  }
+  let response
+  try {
+    response = await routeRequest(request, env, fetchImpl, diagnostic)
+  } catch {
+    diagnostic.outcome = "internal_error"
+    response = json({ ok: false, error: "internal error" }, 500)
+  }
+  response.headers.set("x-request-id", diagnostic.requestId)
+  try {
+    emit({ ...diagnostic, status: response.status, durationMs: Math.round(performance.now() - started) })
+  } catch {
+    // A logging failure must not cause a successful delivery to be retried.
+  }
+  return response
 }
 
 export default {
