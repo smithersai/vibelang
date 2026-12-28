@@ -61,6 +61,7 @@ function Inspector({ report, view, select }: { report: Report; view: View; selec
 
 export function Playground() {
   const [project, setProject] = useState<Project>(sample)
+  const [pending, setPending] = useState<Project>()
   const [index, setIndex] = useState(0)
   const [view, setView] = useState<View>('VibeLang')
   const [report, setReport] = useState<Report>()
@@ -71,6 +72,7 @@ export function Playground() {
   const request = useRef<AbortController | null>(null)
   const worker = useRef<Worker | null>(null)
   const revision = useRef(0)
+  const loadedRevision = useRef(0)
   const chooseFile = useRef(false)
 
   useEffect(() => {
@@ -100,13 +102,22 @@ export function Playground() {
   }, [project])
 
   function load(next: Project) {
+    setPending(undefined)
+    if (next === sample) setUrl('')
     setReport(undefined)
     setImportFailure('')
     revision.current++
+    loadedRevision.current = revision.current
     chooseFile.current = true
     setIndex(0)
     setView('VibeLang')
     setProject({ ...next })
+  }
+
+  function offerProject(next: Project) {
+    // Read the live revision so edits made while GitHub was responding count too.
+    if (revision.current !== loadedRevision.current) setPending(next)
+    else load(next)
   }
 
   async function analyzeRepo() {
@@ -115,12 +126,15 @@ export function Playground() {
     request.current = controller
     const timeout = setTimeout(() => controller.abort(), 60000)
     try {
-      load(await importProject(url, controller.signal, setProgress))
+      const next = await importProject(url, controller.signal, setProgress)
+      controller.signal.throwIfAborted()
+      offerProject(next)
     } catch (error) {
       setImportFailure(controller.signal.aborted ? 'Import canceled or timed out.' :
         error instanceof Error ? error.message : 'Could not read GitHub.')
     } finally {
       clearTimeout(timeout)
+      request.current = null
       setProgress('')
     }
   }
@@ -139,6 +153,7 @@ export function Playground() {
   const total = report?.files.reduce((sum, file) => sum + file.count, 0)
   const verified = report?.files.filter(file => file.output !== undefined).length
   const selected = project.files[index]
+  const busy = !!progress || !!pending
   return <main className="vibe-playground">
     <header className="vp-header">
       <div className="vp-header__title">
@@ -147,17 +162,24 @@ export function Playground() {
         <p className="vp-header__sub">Edit TypeScript or import a public GitHub repo to build your dialect.</p>
       </div>
       <div className="vp-header__status">
-        <button className="vp-btn" disabled={!!progress} onClick={() => { load(sample); setUrl('') }}>Reset example</button>
+        <button className="vp-btn" disabled={busy} onClick={() => offerProject(sample)}>Reset example</button>
         <button className="vp-btn" disabled={!verified || !!progress} onClick={download}>Export ZIP ↓</button>
       </div>
     </header>
 
-    <form className="vp-toolbar" onSubmit={event => { event.preventDefault(); if (!progress) void analyzeRepo() }}>
+    <form className="vp-toolbar" onSubmit={event => { event.preventDefault(); if (!busy) void analyzeRepo() }}>
       <input aria-label="Public GitHub repository" placeholder="Public GitHub URL" required
-        disabled={!!progress} value={url} onChange={event => setUrl(event.target.value)} />
-      <button className="vp-btn vp-btn--primary" disabled={!!progress}>Analyze &amp; rewrite →</button>
+        disabled={busy} value={url} onChange={event => setUrl(event.target.value)} />
+      <button className="vp-btn vp-btn--primary" disabled={busy}>Analyze &amp; rewrite →</button>
       {progress && <button className="vp-btn" type="button" onClick={() => request.current?.abort()}>Cancel</button>}
     </form>
+    {pending && <div className="vp-toolbar">
+      <span role="status">Open <strong>{pending.name}</strong>? This will discard your edits in all files.</span>
+      <div className="vp-actions">
+        <button className="vp-btn" onClick={() => setPending(undefined)}>Keep edits</button>
+        <button className="vp-btn" onClick={() => load(pending)}>Discard edits and open</button>
+      </div>
+    </div>}
     <div className="vp-caption">Read-only · Imported code never runs · Preview up to 40 TypeScript files and 8 manifests · 100 KB per file, 1 MB total</div>
     <details className="vp-report vp-full">
       <summary>Full project or private repository</summary>
