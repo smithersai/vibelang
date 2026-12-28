@@ -10,7 +10,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 import { repack } from "./repack.mjs"
 
-const fc = createRequire(new URL("../../packages/compiler/package.json", import.meta.url))("fast-check")
+const fc = createRequire(new URL("../../packages/create-vibelang/package.json", import.meta.url))("fast-check")
 
 function fixture(t, options = {}) {
   options = { plugin: true, ...options }
