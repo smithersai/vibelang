@@ -111,7 +111,7 @@ const runs = [
   ["packages/create-vibelang/test/smithers-scaffold.test.mjs", "PACKAGE.ts", "packages/create-vibelang/test/smithers-scaffold.test.mjs"],
   ["packages/create-vibelang/test/ui-scaffold.test.mjs", "PACKAGE.ts", "packages/create-vibelang/test/ui-scaffold.test.mjs"],
   [".smithers/evals/agent-evals/benchmark-30/benchmark-30.test.ts", "PACKAGE.ts", ".smithers/evals/agent-evals/benchmark-30/benchmark-30.test.ts"],
-  ["docs/intake/index.test.mjs", "PACKAGE.ts", "node --test docs/intake/index.test.mjs"],
+  ["docs/intake/*.test.mjs", "PACKAGE.ts", "node --test docs/intake/*.test.mjs"],
   ["docs/user/benchmarks/agent-syntax/machine-mode-checks.test.mjs", "PACKAGE.ts", "node --test docs/user/benchmarks/agent-syntax/machine-mode-checks.test.mjs"],
   ["packages/aot-runtime/test/*.test.ts", "packages/PACKAGE.ts", "cd packages/aot-runtime && bun test --timeout 30000 test/"],
   // A fixture project: coverage.test.mjs runs Vitest over it.

@@ -500,12 +500,15 @@ test("one booking delivered to two worker isolates at once creates one Linear is
   const mockFetch = async (_url, init) => linear.respond(init)
 
   // Both isolates read an empty KV record and are inside issueCreate before either gets an answer.
-  const first = isolateA.handleRequest(calRequest(rawBody, sig), env, mockFetch)
-  const second = isolateB.handleRequest(calRequest(rawBody, sig), env, mockFetch)
+  const results = []
+  const observe = (record) => results.push([record.sinks.linear, record.outcome])
+  const first = isolateA.handleRequest(calRequest(rawBody, sig), env, mockFetch, observe)
+  const second = isolateB.handleRequest(calRequest(rawBody, sig), env, mockFetch, observe)
   await linear.bothEntered
   linear.release()
   const [a, b] = await Promise.all([first, second])
 
+  assert.deepEqual(results.sort(), [["confirmed_existing", "confirmed_existing"], ["sent", "delivered"]])
   assert.equal(linear.issues.size, 1, "the same booking must map to one Linear issue")
   const [id] = [...linear.issues.keys()]
   assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
