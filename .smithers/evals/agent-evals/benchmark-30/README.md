@@ -20,11 +20,10 @@ Each task ships three verified artifacts:
 
 ## Reproduce (offline, deterministic)
 
-Build the native compiler and runtime first, then run the verifier or Bun test suite:
+Install the pinned 0.0.x compiler and runtime first, then run the verifier or Bun test suite:
 
 ```sh
-sh scripts/build-vibelang.sh
-(cd packages/runtime && bun install --frozen-lockfile && bun run build)
+(cd .smithers && bun install --frozen-lockfile)
 
 # Run all 30 tasks (90 checks: 30 Vibe + 30 Effect TS + 30 fault controls)
 node .smithers/evals/agent-evals/benchmark-30/verify.mjs

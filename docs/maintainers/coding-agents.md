@@ -37,16 +37,16 @@ Claude Code's LSP client declares `textDocument.publishDiagnostics` and no `text
 
 ## Evals
 
-The agent evals are `@smthrs/evals` suites under `.smithers/evals/`. The deterministic regression suite (`agent-evals`, wired as `//:agent-evals` in `smthrs ci`) verifies every task's reference solution passes and every untouched base sample fails without invoking any agent:
+The agent evals are `@smthrs/evals` suites under `.smithers/evals/`. The deterministic regression suite (`agent-evals`, wired as `//.smithers:agent-evals` in `//.smithers:factory-suite`) verifies every task's reference solution passes and every untouched base sample fails without invoking any agent. The samples use 0.0.x syntax, so both suites run them on the published 0.0.x packages that `.smithers/package.json` pins:
 
 ```sh
-.smithers/node_modules/.bin/smthrs test //:agent-evals
+(cd .smithers && bun install --frozen-lockfile)
+.smithers/node_modules/.bin/smthrs test //.smithers:agent-evals
 ```
 
 To run live coding-agent trials (requires the agents logged in on the machine; edits temp copies without asking):
 
 ```sh
-sh scripts/build-vibelang.sh
 AGENT_EVALS_DIR=/tmp/agent-evals .smithers/node_modules/.bin/smthrs eval run agent-evals-live \
   --root .smithers --trials 3 --output /tmp/agent-evals/run.json
 .smithers/node_modules/.bin/smthrs eval baseline /tmp/agent-evals/run.json --root .smithers

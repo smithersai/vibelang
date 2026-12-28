@@ -13,6 +13,7 @@ import os from "node:os"
 import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { isDeepStrictEqual } from "node:util"
+import { publishedCompiler } from "../lib.mjs"
 import { BENCHMARK_VERSION, CATEGORIES, TASKS } from "./index.mjs"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -28,43 +29,19 @@ function deepEqualJson(a, b) {
   return isDeepStrictEqual(normalizeJson(a), normalizeJson(b))
 }
 
+// Like the agent-evals samples, these tasks use 0.0.x syntax and run on the
+// 0.0.x packages that .smithers/package.json pins.
 export function resolveBenchmarkToolchain(repo = DEFAULT_REPO) {
-  const binary =
-    process.env.VIBELANG_BINARY ||
-    process.env.VIBELANG ||
-    path.join(repo, "packages/compiler/native/vibelang")
-  const runtimeDir = process.env.VIBELANG_RUNTIME || path.join(repo, "packages/runtime")
-  const runtimeNodeModules = path.join(runtimeDir, "node_modules")
-  const docsToolsNodeModules = path.join(repo, "docs/tools/node_modules")
-  const nodeModules = existsSync(path.join(runtimeNodeModules, "effect"))
-    ? runtimeNodeModules
-    : docsToolsNodeModules
-  const tscBin = [
-    path.join(runtimeNodeModules, "typescript/bin/tsc"),
-    path.join(docsToolsNodeModules, "typescript/bin/tsc"),
-  ].find((p) => existsSync(p))
-
-  if (!existsSync(binary)) {
-    throw new Error(`benchmark-30: missing vibelang native compiler at ${binary} (run sh scripts/build-vibelang.sh)`)
+  const nodeModules = path.join(repo, ".smithers/node_modules")
+  const binary = process.env.VIBELANG_BINARY || process.env.VIBELANG || publishedCompiler(nodeModules)
+  const runtimeDir = process.env.VIBELANG_RUNTIME || path.join(nodeModules, "vibelang-runtime")
+  const tscBin = path.join(nodeModules, "typescript/bin/tsc")
+  const missing = [binary, path.join(runtimeDir, "dist"), path.join(nodeModules, "effect"), tscBin]
+    .filter((file) => !existsSync(file))
+  if (missing.length > 0) {
+    throw new Error(`benchmark-30: missing ${missing.join(", ")} (run \`bun install --frozen-lockfile\` in .smithers)`)
   }
-  if (!existsSync(path.join(runtimeDir, "dist"))) {
-    throw new Error(`benchmark-30: missing built runtime dist at ${path.join(runtimeDir, "dist")}`)
-  }
-  if (!existsSync(path.join(nodeModules, "effect"))) {
-    throw new Error(`benchmark-30: missing effect installation under ${nodeModules}`)
-  }
-  if (!tscBin) {
-    throw new Error("benchmark-30: missing typescript/bin/tsc in packages/runtime/node_modules or docs/tools/node_modules")
-  }
-
-  return {
-    repo,
-    binary,
-    runtimeDir,
-    nodeModules,
-    docsToolsNodeModules,
-    tscBin,
-  }
+  return { repo, binary, runtimeDir, nodeModules, tscBin }
 }
 
 function linkBenchmarkModules(workdir, toolchain) {
@@ -386,7 +363,7 @@ export async function verifyBenchmark30(options = {}) {
       })
     }
 
-    const tokens = await measureTokens(selected, toolchain.docsToolsNodeModules)
+    const tokens = await measureTokens(selected, toolchain.nodeModules)
     const compilerVersion = stripAnsi(
       spawnSync(toolchain.binary, ["--version"], { encoding: "utf8" }).stdout ?? ""
     ).trim()

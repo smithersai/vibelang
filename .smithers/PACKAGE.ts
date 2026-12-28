@@ -8,6 +8,7 @@ import { Package as Root } from "../PACKAGE.ts"
 // never drift from their declaration.
 
 const bun = S.Host.bin("bun")
+const node = S.Host.bin("node")
 
 const factorySources = S.Filegroup({
   srcs: [
@@ -99,6 +100,35 @@ const factoryTest = S.Shell.Test({
   timeout: "1m"
 })
 
+const evalSources = S.Filegroup({
+  srcs: [
+    S.file("package.json"),
+    S.file("bun.lock"),
+    S.glob("evals/*.ts"),
+    S.file("evals/agent-evals.baseline.json"),
+    S.glob("evals/agent-evals/**"),
+    S.glob("//scripts/agent-evals/**")
+  ]
+})
+
+const agentEvals = S.Shell.Test({
+  summary: "Run the agent-evals references and untouched bases against their committed baseline.",
+  shell: "node --test .smithers/flows/test/agent-evals.test.mjs",
+  data: [evalSources, S.file("flows/test/agent-evals.test.mjs")],
+  tools: [node],
+  sandbox: "none",
+  timeout: "10m"
+})
+
+const flowHostTest = S.Shell.Test({
+  summary: "Start the repository's flows on the durable Smithers host and read their runs back.",
+  shell: "node --test .smithers/flows/test/durable-host.test.mjs",
+  data: [factorySources, S.glob("flows/ci-health/fixture/**")],
+  tools: [node],
+  sandbox: "none",
+  timeout: "10m"
+})
+
 export const Package = S.Package({
   targets: {
     "factory-sources": factorySources,
@@ -118,9 +148,12 @@ export const Package = S.Package({
     "wiki-test": wikiTest,
     "audit-test": auditTest,
     "auth-test": authTest,
+    "eval-sources": evalSources,
+    "agent-evals": agentEvals,
+    "flow-host-test": flowHostTest,
     "factory-suite": S.Suite({
-      summary: "Verify Smithers Cloud factory projection, QuickJS workflows, Obsidian Wiki, Lighthouse audit, and one-time-use auth.",
-      tests: [factoryCheck, factoryTest, wikiCheck, wikiTest, auditTest, authTest]
+      summary: "Verify Smithers Cloud factory projection, QuickJS workflows, Obsidian Wiki, Lighthouse audit, one-time-use auth, durable flows, and agent evals.",
+      tests: [factoryCheck, factoryTest, wikiCheck, wikiTest, auditTest, authTest, flowHostTest, agentEvals]
     })
   }
 })

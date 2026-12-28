@@ -46,61 +46,40 @@ export function readTask(repo, name) {
   return JSON.parse(readFileSync(file, "utf8"));
 }
 
+/** The native compiler that the published `vibelang` package installs for this host. */
+export function publishedCompiler(nodeModules) {
+  return path.join(nodeModules, `vibelang-${process.platform}-${process.arch}`, "bin/vibelang");
+}
+
+// The samples use 0.0.x syntax, so they run on the 0.0.x packages that
+// .smithers/package.json pins. The compiler built from this repository is the
+// modular one, which reads that syntax only through a plugin.
 export function resolveToolchain(repo) {
-  const binary = process.env.VIBELANG_BINARY
-    || process.env.VIBELANG
-    || path.join(repo, "packages/compiler/native/vibelang");
-  const runtimeDir = process.env.VIBELANG_RUNTIME
-    || path.join(repo, "packages/runtime");
-  const viteNodeModules = [
-    path.join(repo, "packages/vite/node_modules"),
-    path.join(repo, "docs/tools/node_modules")
-  ].find((dir) => existsSync(path.join(dir, "vitest")) && existsSync(path.join(dir, "@effect/vitest")));
-  if (!existsSync(binary)) {
-    throw new Error(`agent-evals: missing native vibelang binary at ${binary} (build //packages:compiler-native or set VIBELANG_BINARY)`);
-  }
-  if (!existsSync(path.join(runtimeDir, "dist"))) {
-    throw new Error(`agent-evals: missing built runtime dist at ${path.join(runtimeDir, "dist")} (build //packages:runtime-dist or set VIBELANG_RUNTIME)`);
-  }
-  if (!viteNodeModules) {
-    throw new Error(`agent-evals: missing vitest/@effect/vitest install in packages/vite/node_modules or docs/tools/node_modules`);
-  }
-  return {
+  const nodeModules = path.join(repo, ".smithers/node_modules");
+  const binary = process.env.VIBELANG_BINARY || process.env.VIBELANG || publishedCompiler(nodeModules);
+  const runtimeDir = process.env.VIBELANG_RUNTIME || path.join(nodeModules, "vibelang-runtime");
+  const needed = [
     binary,
-    runtimeDir,
-    compilerDir: path.join(repo, "packages/compiler"),
-    viteDir: path.join(repo, "packages/vite"),
-    viteNodeModules
-  };
+    path.join(runtimeDir, "dist"),
+    ...["vibelang", "vibelang-vite", "effect", "@effect/vitest", "vitest"].map((name) => path.join(nodeModules, name))
+  ];
+  const missing = needed.filter((file) => !existsSync(file));
+  if (missing.length > 0) {
+    throw new Error(`agent-evals: missing ${missing.join(", ")} (run \`bun install --frozen-lockfile\` in .smithers)`);
+  }
+  return { binary, runtimeDir, nodeModules };
 }
 
 function linkNodeModules(workdir, toolchain) {
   const nm = path.join(workdir, "node_modules");
-  mkdirSync(nm, { recursive: true });
-  for (const entry of readdirSync(toolchain.viteNodeModules)) {
-    if (entry === ".bin" || entry === "vibelang" || entry === "vibelang-runtime" || entry === "vibelang-vite") continue;
-    symlinkSync(path.join(toolchain.viteNodeModules, entry), path.join(nm, entry));
+  mkdirSync(path.join(nm, ".bin"), { recursive: true });
+  for (const entry of readdirSync(toolchain.nodeModules)) {
+    if (entry.startsWith(".") || entry === "vibelang-runtime") continue;
+    symlinkSync(path.join(toolchain.nodeModules, entry), path.join(nm, entry));
   }
   symlinkSync(toolchain.runtimeDir, path.join(nm, "vibelang-runtime"));
-  symlinkSync(toolchain.viteDir, path.join(nm, "vibelang-vite"));
-  // Build a lightweight vibelang package link that resolves native/vibelang to toolchain.binary
-  const compilerPkg = path.join(nm, "vibelang");
-  mkdirSync(path.join(compilerPkg, "native"), { recursive: true });
-  for (const entry of readdirSync(toolchain.compilerDir)) {
-    if (entry === "native" || entry === "node_modules") continue;
-    symlinkSync(path.join(toolchain.compilerDir, entry), path.join(compilerPkg, entry));
-  }
-  symlinkSync(toolchain.binary, path.join(compilerPkg, "native/vibelang"));
-
-  const binDir = path.join(nm, ".bin");
-  mkdirSync(binDir, { recursive: true });
-  if (existsSync(path.join(toolchain.viteNodeModules, ".bin/vitest"))) {
-    symlinkSync(path.join(toolchain.viteNodeModules, ".bin/vitest"), path.join(binDir, "vitest"));
-  }
-  if (existsSync(path.join(toolchain.viteNodeModules, ".bin/vite"))) {
-    symlinkSync(path.join(toolchain.viteNodeModules, ".bin/vite"), path.join(binDir, "vite"));
-  }
-  symlinkSync(path.join(compilerPkg, "bin/vibelang.mjs"), path.join(binDir, "vibelang"));
+  symlinkSync(path.join(nm, "vibelang/bin/vibelang"), path.join(nm, ".bin/vibelang"));
+  symlinkSync(path.join(nm, "vitest/vitest.mjs"), path.join(nm, ".bin/vitest"));
 }
 
 export function prepareWorkdir(repo, taskName, mode = "base", parentDir) {

@@ -27,7 +27,11 @@
     "oxlint": "1.98.0",
     "prettier": "3.10.3",
     "vibelang": "0.0.16",
-    "@smthrs/views": "1.0.0-rc.28"
+    "@smthrs/views": "1.0.0-rc.28",
+    "@effect/vitest": "4.2.1",
+    "vibelang-vite": "0.0.16",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
   },
   "overrides": {
     "@effect/platform-node-shared": "4.2.1",

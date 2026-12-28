@@ -10,7 +10,7 @@ import { gradeWorkdir, listTasks, prepareWorkdir, stepKeyFor } from "./agent-eva
 // Runs no coding agent. Verifies that for every task in scripts/agent-evals/tasks/:
 // - `<task>/reference` compiles and passes the task's test suite (`pass: true`)
 // - `<task>/base` (untouched sample) fails (`pass: false`)
-// Wired into //:agent-evals so `smthrs ci` catches stale samples or broken tasks.
+// Wired into //.smithers:agent-evals so `smthrs ci` catches stale samples or broken tasks.
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../..");
