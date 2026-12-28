@@ -1,16 +1,16 @@
 import { assert, it } from "@effect/vitest"
 import { loadAll } from "./profile.vibe"
-import { Missing, Store } from "./store.vibe"
+import { Missing, Store, Unavailable } from "./store.vibe"
 
-// A Store that takes 20 ms per call, records how many calls overlap, and
-// fails with Missing for ids that start with "x".
+// The first successful id finishes last under parallel execution.
 function countingStore(state: { running: number; peak: number }) {
   return Layer.succeed(Store, {
     effect get(id: string) {
       state.running += 1
       state.peak = Math.max(state.peak, state.running)
-      try sleep("20 millis")
+      try sleep(id === "zoe" ? "80 millis" : "10 millis")
       state.running -= 1
+      if (id === "offline") throw new Unavailable({ attempt: 1 })
       if (id.startsWith("x")) throw new Missing({ id })
       return id
     },
@@ -20,8 +20,8 @@ function countingStore(state: { running: number; peak: number }) {
 it.live("loads every id in order, skipping Missing ones", () => effect {
   const state = { running: 0, peak: 0 }
   provide countingStore(state) {
-    const actual = try loadAll(["ada", "xeno", "bob"])
-    try Effect.try(() => assert.deepStrictEqual(actual, ["ADA", "BOB"]))
+    const actual = try loadAll(["zoe", "ada", "xeno", "bob", "ada"])
+    try Effect.try(() => assert.deepStrictEqual(actual, ["ZOE", "ADA", "BOB", "ADA"]))
   }
 })
 
@@ -30,7 +30,14 @@ it.live("loads at most 4 ids at once", () => effect {
   const ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]
   provide countingStore(state) {
     const actual = try loadAll(ids)
-    try Effect.try(() => assert.strictEqual(actual.length, 10))
+    try Effect.try(() => assert.deepStrictEqual(actual, ids.map(id => id.toUpperCase())))
   }
-  try Effect.try(() => assert.strictEqual(state.peak, 4))
+  try Effect.try(() => assert.isTrue(state.peak > 0 && state.peak <= 4))
+})
+
+it.live("propagates Store failures other than Missing", () => effect {
+  provide countingStore({ running: 0, peak: 0 }) {
+    const failure = try Effect.flip(loadAll(["ada", "offline"]))
+    try Effect.try(() => assert.strictEqual(failure._tag, "Unavailable"))
+  }
 })

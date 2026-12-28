@@ -10,6 +10,7 @@
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
+import { fileURLToPath } from "node:url"
 import { dirname, join, resolve } from "node:path"
 import { spawnSync } from "node:child_process"
 import {
@@ -19,20 +20,24 @@ import {
   type AuditProvenance,
   type BackpressureGate,
   type CachePolicy,
+  type ExecutionOrigin,
   type ExecutionTrust,
   type UphillReport
 } from "./render-lighthouse-report.ts"
 
-const repoRoot = resolve(import.meta.dir, "../..")
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..")
 
 export function resolveExecutionTrust(env: Readonly<Record<string, string | undefined>>): {
+  readonly executionOrigin: ExecutionOrigin
   readonly executionTrust: ExecutionTrust
   readonly cachePolicy: CachePolicy
 } {
   const isControlledSandbox =
     env.SMITHERS_SANDBOX === "1" ||
-    env.SMITHERS_CONTROLLED_SANDBOX === "1" ||
-    Boolean(env.SMITHERS_ARTIFACT_URL)
+    env.SMITHERS_CONTROLLED_SANDBOX === "1"
+
+  const executionOrigin = isControlledSandbox ? "Smithers Cloud" :
+    env.GITHUB_ACTIONS === "true" ? "GitHub Actions" : "Local"
 
   const isTrustedMainCi =
     env.GITHUB_ACTIONS === "true" &&
@@ -49,23 +54,27 @@ export function resolveExecutionTrust(env: Readonly<Record<string, string | unde
 
   if (isUntrustedPr) {
     return {
+      executionOrigin,
       executionTrust: "untrusted-contributor",
       cachePolicy: hasRead ? "read-only-namespaced" : "local-only"
     }
   }
   if (isControlledSandbox || isTrustedMainCi) {
     return {
-      executionTrust: "trusted-sandbox",
+      executionOrigin,
+      executionTrust: isControlledSandbox ? "trusted-sandbox" : "trusted-ci",
       cachePolicy: hasWrite ? "read-write-trunk" : hasRead ? "read-only-namespaced" : "local-only"
     }
   }
   if (env.SMITHERS_TRUST_ROLE === "contributor" || env.SMITHERS_UNTRUSTED === "1") {
     return {
+      executionOrigin,
       executionTrust: "untrusted-contributor",
       cachePolicy: hasRead ? "read-only-namespaced" : "local-only"
     }
   }
   return {
+    executionOrigin,
     executionTrust: "maintainer",
     cachePolicy: hasWrite ? "read-write-trunk" : hasRead ? "read-only-namespaced" : "local-only"
   }
@@ -222,14 +231,12 @@ async function main() {
     commit: rev.commit,
     branch: rev.branch,
     generatedAt: new Date().toISOString(),
-    executionTrust: trust.executionTrust,
-    cachePolicy: trust.cachePolicy,
+    ...trust,
     cacheEndpoint: process.env.SMITHERS_CACHE_URL || "https://build.smithers.sh",
     factoryUrl: "https://smithers.sh/smithersai/vibelang/-/factory",
     wikiUrl: "https://smithers.sh/smithersai/vibelang/-/wiki",
     mcpEndpoint: "https://smithers.sh/smithersai/vibelang/mcp",
     compilerVersion: readCompilerVersion(),
-    buildTargets: 5709,
     gates: buildGatesFromReport(report, trust)
   }
 
