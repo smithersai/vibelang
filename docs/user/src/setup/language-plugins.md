@@ -165,7 +165,7 @@ Keep legacy sources in their original build. Put the first port in a separate Ty
 | `for concurrent` | Use `Effect.forEach` with `{ concurrency, discard: true }`. | Omitting the limit meant `"unbounded"`. |
 | `for try` | Use `Stream.runForEach`. | Use `Stream.runForEachWhile` where the loop had a `break`. |
 | `defer` | Use `Effect.addFinalizer` inside `Effect.scoped`. | Finalizers run in reverse order. |
-| `uninterruptible` | Use `Effect.uninterruptibleMask` and `Effect.interruptible`. | Interrupt the program inside each region. |
+| `uninterruptible` | Use `Effect.uninterruptibleMask`, and its `restore` argument for a `restore` block. Use `Effect.interruptible` for an `interruptible` block. | Interrupt the program inside each region. |
 | `api` | Use `HttpApi`, `HttpApiGroup` and `HttpApiEndpoint`. | Compare status codes and error bodies. |
 | `task` | Use `Action.make` from `@smthrs/flow`. | Give external writes an idempotency key. |
 | `workflow` | Use `Flow.make` from `@smthrs/flow`. | Finish running workflows on the 0.0.x release. Smithers cannot read their journals. |
@@ -225,13 +225,14 @@ The following plugin adds `event Name { fields }`. It replaces the keyword with 
 
 ```js
 // A line that starts with `event Name {`, `event {` or an unfinished `event Name`.
-const header = /^([ \t]*(?:export[ \t]+)?)event(?=(?:[ \t]+[\w$]+)?[ \t]*(?:\{|$))/gm
+const header = /^([ \t]*(?:export[ \t]+)?)event(?=(?:[ \t]+[\w$]+)?[ \t]*(?:\{|\r?$))/gm
 
 export default {
   name: "domain-events",
   forms: ["event"],
   transform({ source, fileName, typescript: ts }) {
     const lines = new Map() // The offset of each keyword, and of the line it is on.
+    const column = (offset) => offset - source.lastIndexOf("\n", offset - 1) - 1
     let text = source.replace(header, (_, before, line) => {
       lines.set(line + before.length, line)
       return before + "class"
@@ -244,7 +245,8 @@ export default {
     let events = parse()
     for (let i = 0; i < events.length; i++) {
       const { name, members, end } = events[i], start = keyword(events[i])
-      const next = [...lines].find(([offset]) => offset > start && offset < end)
+      // A line in the body that is not indented belongs to the code after an unfinished event.
+      const next = members.find((member) => column(member.getStart()) <= column(lines.get(start)))
       if (name?.text && !next && text[members.pos - 1] === "{" && members.end < end) {
         edits.push(
           { start, end: start + "event".length, text: "class" },
@@ -254,7 +256,7 @@ export default {
         continue
       }
       // Lower an unfinished event to an empty class so the rest of the file still checks.
-      const stop = next ? next[1] : end
+      const stop = next ? next.getStart() : end
       edits.push({ start, end: stop, text: name?.text ? `class ${name.text} {}\n` : "{}\n" })
       diagnostics.push(name?.text
         ? { start: name.getStart(), length: name.text.length, code: "EVENT_BODY", message: `Give ${name.text} a body: event ${name.text} { id: string }` }
@@ -278,7 +280,7 @@ const placed = new OrderPlaced({ id: "A-1", total: 42 })
 console.log(placed.type, placed.data.total)
 ```
 
-This grammar covers top-level events without type parameters or `extends`. TypeScript reports anything else as a syntax error.
+This grammar covers top-level events without type parameters or `extends`. Indent fields that are on their own lines, because the plugin uses the indentation to find the end of an unfinished event. TypeScript reports other shapes as syntax errors.
 
 The fields and the name stay in place, so completion, hover, go-to-definition and rename work on them. Write each of the author's names into the output once: rename is unavailable for a name that your inserted text also uses as an identifier. The tag above is a string, so it does not count.
 

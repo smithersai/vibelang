@@ -38,6 +38,21 @@ function tokenize(source, jsx) {
   return tokens
 }
 
+// Blank the text and attribute names of each JSX element that TypeScript parses, because
+// the scanner would read them as code. Text beside an unparsed 0.0.x form stays.
+function withoutJsxText(source, errors) {
+  let text = source
+  const visit = node => {
+    const { parent } = node
+    if ((ts.isJsxText(node) || ts.isIdentifier(node) && ts.isJsxAttribute(parent)) && !errors.some(({ start }) => start >= parent.pos && start <= parent.end)) {
+      text = text.slice(0, node.pos) + node.getFullText().replace(/[^\r\n]/g, " ") + text.slice(node.end)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(ts.createSourceFile("module.tsx", source, ts.ScriptTarget.Latest, true))
+  return text
+}
+
 const isName = token => token.kind >= K.Identifier && ts.isIdentifierStart(token.text.codePointAt(0), ts.ScriptTarget.Latest)
 // Contextual keywords such as `type` and `from` are ordinary names in an expression.
 const endsExpression = token => token.kind === K.Identifier || token.kind > K.LastReservedWord && isName(token) || token.kind === K.ThisKeyword || token.kind === K.SuperKeyword ||
@@ -46,7 +61,9 @@ const endsExpression = token => token.kind === K.Identifier || token.kind > K.La
 
 /** Every 0.0.x form in `source`, as `{ form, start }` in source order. */
 export function legacyForms(source, fileName = "module.vibe") {
-  const tokens = tokenize(source, fileName.endsWith("x"))
+  const jsx = fileName.endsWith("x")
+  const { diagnostics } = ts.transpileModule(source, { fileName: jsx ? "module.tsx" : "module.ts", reportDiagnostics: true })
+  const tokens = tokenize(jsx ? withoutJsxText(source, diagnostics) : source, jsx)
   const found = []
   const close = (open) => {
     const pairs = { "(": ")", "{": "}" }, start = tokens[open].text
@@ -71,7 +88,7 @@ export function legacyForms(source, fileName = "module.vibe") {
       const type = typeWords.has(last.text)
       // `value!!` is also a doubled assertion, so an identifier counts only after a colon.
       if (next.text === "!" ? type || last.kind === K.Identifier && tokens[i - 2]?.text === ":" :
-        isName(next) && !infix.has(next.text) && (type || last.kind === K.Identifier || last.text === "]")) {
+        isName(next) && !infix.has(next.text) && (type || last.kind === K.Identifier || ["]", ">", ")", "}"].includes(last.text))) {
         add("A!E!R")
         if (next.text === "!") i++
       }
@@ -94,8 +111,7 @@ export function legacyForms(source, fileName = "module.vibe") {
     else if (text === "from" && next?.kind === K.Identifier && (last?.text === "}" || ["as", "import", "type"].includes(tokens[i - 2]?.text))) add("module")
     else if (text === "foreign" && next?.kind === K.StringLiteral) add("foreign")
   }
-  const { diagnostics } = ts.transpileModule(source, { fileName: fileName.replace(/\.vibe(x?)$/, ".ts$1"), reportDiagnostics: true })
-  // TypeScript parses inline modules and `A!!` too. Any other match in a file it accepts is text, such as JSX.
+  // TypeScript parses inline modules and `A!!` too. Any other match in a file it accepts is an ordinary name.
   if (diagnostics.length === 0) return found.filter(({ form }) => form === "module" || form === "A!E!R")
   return found.length > 0 ? found : [{ form: "other", start: diagnostics[0].start }]
 }

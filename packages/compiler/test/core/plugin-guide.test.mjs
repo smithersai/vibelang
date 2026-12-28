@@ -69,20 +69,25 @@ test("the guide's plugin keeps editor features on authored names and recovers fr
   // The word stays an ordinary name everywhere else, including at the start of a wrapped line.
   for (const text of [
     source.replaceAll("\n", "\r\n"),
+    "export event Paid {\n  /*\nevent Old { id: string }\n  */\n  id: string\n}\nnew Paid({ id: \"1\" })\n",
+    "export event Paid\r\n{ id: string }\r\nnew Paid({ id: \"1\" })\r\n",
     "const event: unknown = 1\nif (\n  event instanceof Error\n) event\nexport event Paid\n{ note: { text: string } }\nnew Paid({ note: { text: `\nevent Fake {` } })\n"
   ]) {
     open(text)
     assert.deepEqual(editor.diagnostics(file).map(issue => issue.message), [], text)
   }
 
+  const total = "export function total(order: { total: number }) {\n  return order.total\n}\n"
   const rest = 'const label: string = "event Shipped {"\n'
   for (const [text, range, code] of [
     ["/* 😀 */\nexport event OrderPlaced\n" + rest, "OrderPlaced", "EVENT_BODY"],
     ["/* 😀 */\nexport event OrderPlaced { id: string\n", "OrderPlaced", "EVENT_BODY"],
     ["/* 😀 */\nevent { id: string }\n" + rest, "event", "EVENT_NAME"],
     ["/* 😀 */\nexport event Refunded { id: string\n\n" + source, "Refunded", "EVENT_BODY"],
-    ["/* 😀 */\nexport event Refunded {\nexport event Paid { id: string }\nnew Paid({ id: \"1\" })\n", "Refunded", "EVENT_BODY"]
-  ]) {
+    ["/* 😀 */\nexport event Refunded {\nexport event Paid { id: string }\nnew Paid({ id: \"1\" })\n", "Refunded", "EVENT_BODY"],
+    ["/* 😀 */\nexport event Refunded { id: string\n\n" + total, "Refunded", "EVENT_BODY"],
+    ["/* 😀 */\nexport event Refunded {\n  id: string\n\n" + total + "total({ total: 1 })\n", "Refunded", "EVENT_BODY"]
+  ].flatMap(([text, ...rest]) => [[text, ...rest], [text.replaceAll("\n", "\r\n"), ...rest]])) {
     const broken = open(text)
     const issues = editor.diagnostics(file)
     assert.deepEqual(issues.map(issue => [broken.getText(issue.range), issue.message.split(":")[0]]), [[range, "domain-events " + code]], text)
@@ -96,7 +101,7 @@ const samples = {
   "effect": ["effect function load() {}", "const x = effect { f() }", "const f = effect (id: string) => id", "class A { effect call() {} }"],
   "try": ["const x = try load()", "const x = try.all [a(), b()]", "f(try (load()))"],
   "catch": ["const x = load() catch (e) => 1", "const x = load() catch { when Missing: 1 }"],
-  "A!E!R": ["type A = User!NotFound", "declare const x: number!!", "type B = string[]!Error"],
+  "A!E!R": ["type A = User!NotFound", "declare const x: number!!", "type B = string[]!Error", "type C = Option<User>!NotFound", "type D = (A | B)!Failed", "type E = { id: string }!Failed"],
   "error": ["error Missing { id: string }", "export error Timeout"],
   "schema": ['schema Code = "a"', "export schema User { id: string }"],
   "schema error": ["schema error Missing { id: string }"],
@@ -144,6 +149,8 @@ test("ordinary TypeScript that reuses the same words has no 0.0.x forms", () => 
     "const s = 'schema User {'; // error Missing\nconst t = `task ${`do { ${1} }`} x`; const r = /service A/", "const x = a / b; const y = (a) / error",
     "interface Api { try(input: string): number }\nclass B { try(): number { return 1 } }"
   ]) assert.deepEqual(legacyForms(line), [], line)
+  const page = "const user = try load()\nexport const A = () => <Table data loading title={try name()} />\nexport const B = () => <section><p>it's the data layer error</p>{try load()}<Row data /></section>\n"
+  assert.deepEqual(legacyForms(page, "page.vibex").map(({ form }) => form), ["try", "try", "try"])
   for (const line of ["export const A = () => <p>it's from data layer error</p>", "export const B = () => <Table data loading />"]) {
     assert.deepEqual(legacyForms(line, "page.vibex"), [], line)
   }
