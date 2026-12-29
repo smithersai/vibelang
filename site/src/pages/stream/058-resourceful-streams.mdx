@@ -102,7 +102,7 @@ effect function readAudited() {
 // Output: ["header","entry-a","entry-b"]
 ```
 
-`Stream.ensuring` runs an infallible Effect (`E = never`) after the wrapped stream's own finalizers on every exit. Wrap the cleanup in `effect { ... }` so it executes at finalization rather than stream construction. Handle expected cleanup errors inside the finalizer; any defect still propagates in the exit `Cause`.
+`Stream.ensuring` runs an infallible Effect (`E = never`) after the wrapped stream's own finalizers on every exit. Wrap the cleanup in `effect { ... }` so it executes at finalization rather than stream construction. Handle expected cleanup errors inside the finalizer; a defect joins the exit `Cause`, except in work that a timeout or a lost race interrupts, where it is dropped.
 
 ## Coming from Effect
 

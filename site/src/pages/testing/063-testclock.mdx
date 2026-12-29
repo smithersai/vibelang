@@ -162,7 +162,7 @@ Stepping to `9 seconds` and then `1 second` catches off-by-one bugs (`>` vs `>=`
 
 ## Synchronizing delayed outcomes with `Deferred`
 
-Advancing `TestClock` wakes sleepers, and forking only proves a worker *started*. Always synchronize on the observable outcome (`Deferred.await` or `join`) before asserting:
+Advancing `TestClock` wakes sleepers, and forking only schedules a worker, which may not have started yet. Always synchronize on the observable outcome (`Deferred.await` or `join`) before asserting:
 
 ```vibe
 import { it } from "@effect/vitest"

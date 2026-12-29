@@ -32,6 +32,30 @@ test("copies the starter app and pins the VibeLang packages to its own version",
   }
 })
 
+test("leaves files generated in the template out of a new app", (t) => {
+  const directory = scratch(t)
+  const own = join(directory, "own")
+  for (const part of ["bin", "package.json", "template"]) {
+    cpSync(fileURLToPath(new URL("../" + part, import.meta.url)), join(own, part), { recursive: true })
+  }
+  const files = (app) => readdirSync(join(directory, app), { recursive: true }).sort()
+  const scaffold = (app) => {
+    const result = spawnSync(process.execPath, [join(own, "bin/create-vibelang.mjs"), app, "--no-install"], {
+      cwd: directory, encoding: "utf8"
+    })
+    assert.equal(result.status, 0, result.stderr)
+  }
+  scaffold("clean")
+  // What installing and building the template in place leaves behind.
+  for (const file of ["node_modules/vibelang/index.js", "dist/index.js", ".vibe/declarations/index.d.ts", ".prototype/x", "bun.lock"]) {
+    mkdirSync(join(own, "template", file, ".."), { recursive: true })
+    writeFileSync(join(own, "template", file), "generated")
+  }
+  scaffold("built")
+  assert.ok(files("clean").includes("tsconfig.json"))
+  assert.deepEqual(files("built"), files("clean"))
+})
+
 test("refuses a directory that is not empty", () => {
   const scratch = mkdtempSync(join(tmpdir(), "create-vibelang-"))
   try {

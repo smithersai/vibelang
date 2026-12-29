@@ -80,7 +80,7 @@ Ask one question: **can the caller do something useful if this fails?**
 | Parent fiber timed out, race lost, user cancelled request | **Interruption** | `Fiber.interrupt(fiber)` or `try interrupt` |
 
 > **Mixed failures and defects.**
-> When a cause holds both an expected failure and a defect (for example in parallel work), defects win: the cause bypasses ordinary `catch`, with its sibling expected failures preserved inside the `Cause`. A cause with an expected failure beside an interruption is still recovered by `catch`, and when several expected failures occur together with no defect, `catch` receives the first and handles the whole cause. Use `catchCause` when you need to inspect every reason in a composite `Cause`.
+> When a cause holds both an expected failure and a defect (for example in parallel work), defects win: the cause bypasses ordinary `catch`, and each expected failure in it becomes a defect that carries the original error. A cause with an expected failure beside an interruption is still recovered by `catch`, and when several expected failures occur together with no defect, `catch` receives the first and handles the whole cause. Use `catchCause` when you need to inspect every reason in a composite `Cause`.
 
 ## Coming from Effect
 
