@@ -157,8 +157,9 @@ test("only the latest TypeScript or Vibe clipboard request determines feedback",
   const page = await controls(t)
   const buttons = page.locator("#domain-and-services button").filter({ hasText: /^(Copy |Copied)/ })
   assert.equal(await buttons.count(), 2)
-  for (const [mask, states] of expected.outcomes.entries()) {
-    const latest = (mask >> 1) % 2
+  assert.equal(expected.outcomes.length, 8)
+  // The button must vary independently of both results and their completion order.
+  for (const latest of [0, 1]) for (const [mask, states] of expected.outcomes.entries()) {
     await buttons.nth(1 - latest).click()
     await buttons.nth(latest).click()
     const order = mask & 4 ? [1, 0] : [0, 1]
@@ -171,7 +172,7 @@ test("only the latest TypeScript or Vibe clipboard request determines feedback",
       }, { index, ok: Boolean(mask & (1 << index)) })
       const labels = ["Copy TS", "Copy Vibe"]
       if (states[step] !== null) labels[latest] = states[step] ? "Copied" : "Copy failed. Try again"
-      assert.deepEqual(await buttons.allTextContents(), labels, "mask " + mask + " step " + step)
+      assert.deepEqual(await buttons.allTextContents(), labels, "button " + latest + " mask " + mask + " step " + step)
     }
     await page.evaluate(() => { window.pending = [] })
   }

@@ -18,11 +18,20 @@ async function playground(t) {
   symlinkSync(dirname(require.resolve("typescript/package.json")), join(root, "node_modules/typescript"), "junction")
   const source = new URL("../../site/src/components/play/", import.meta.url)
   copyFileSync(new URL("dialect.mjs", source), join(root, "dialect.mjs"))
-  copyFileSync(new URL("dialect.mjs", source), join(root, "project.mjs"))
   copyFileSync(new URL("analyze.ts", source), join(root, "analyze.ts"))
   writeFileSync(join(root, "package.json"), '{"type":"module"}')
   const { analyze } = await import(pathToFileURL(join(root, "analyze.ts")).href)
   return { root, analyze: files => analyze({ files, manifests: [], skipped: [] }) }
+}
+
+function writePreview(root, config) {
+  // Playground.tsx passes the raw dialect.mjs to play/export.ts, which names it
+  // dialect/project.mjs beside the generated config in the downloaded archive.
+  assert.equal(config.plugins[0].package, "./project.mjs")
+  copyFileSync(join(root, "dialect.mjs"), join(root, "project.mjs"))
+  const path = join(root, "vibe.config.json")
+  writeFileSync(path, JSON.stringify(config))
+  return path
 }
 
 test("playground roles round-trip across reused names and declaration lookalikes", async t => {
@@ -49,8 +58,7 @@ test("playground roles round-trip across reused names and declaration lookalikes
   const report = analyze(files)
   assert.deepEqual(report.skipped, [])
   assert.equal(report.files.length, files.length)
-  const config = join(root, "vibe.config.json")
-  writeFileSync(config, JSON.stringify(report.config))
+  const config = writePreview(root, report.config)
   const plugins = await loadPlugins(config)
   for (const [i, file] of report.files.entries()) {
     const [role, keyword] = forms[i % bodies.length]
@@ -85,7 +93,7 @@ test("the CLI checks a generated dialect with a late cross-file reference and an
     writeFileSync(join(root, file.path), file.dialect)
     files.push(file.path)
   }
-  writeFileSync(join(root, "vibe.config.json"), JSON.stringify(report.config))
+  writePreview(root, report.config)
   writeFileSync(join(root, "tsconfig.json"), JSON.stringify({
     files, compilerOptions: { strict: true, module: "NodeNext", target: "ES2022", types: [] }
   }))

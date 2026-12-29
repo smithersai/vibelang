@@ -147,7 +147,7 @@ for (const format of ["single", "keyed", "array"]) test("repack CLI accepts " + 
     save(join(source, "dprint-plugin.json"), plugin)
     const editor = join(source, "editor/vibelang.vsix")
     const files = [payload(0, 17), payload(1, 129), payload(2, 3)]
-    const env = { ...process.env, npm_config_offline: "true", PACK_LOG: join(root, "pack.log") }
+    const env = { ...process.env, npm_config_offline: "true", npm_config_cache: join(root, "cache"), PACK_LOG: join(root, "pack.log") }
     const build = (year, order) => {
       writeFileSync(editor, zipFixedTimes(zipAt(new Date(Date.UTC(year, 0)), Object.fromEntries(order))))
       return packedArchive(execFileSync("npm", ["pack", source, "--json", "--ignore-scripts", "--silent"], {
