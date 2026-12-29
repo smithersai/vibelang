@@ -130,26 +130,54 @@ describe("Context and structured concurrency", () => {
   })
 })
 
+// A probe can cross a JIT tier. Capture the value at the successful depth
+// instead of assuming the same number of frames will fit a second time.
+function measureDepth(direct: (depth: number) => number, floor: number, ceiling: number) {
+  let low = floor
+  let value = direct(low)
+  let high = ceiling
+  while (low + 1 < high) {
+    const mid = Math.floor((low + high) / 2)
+    try {
+      value = direct(mid)
+      low = mid
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error
+      high = mid
+    }
+  }
+  return { low, value, high }
+}
+
 describe("host stack limits", () => {
+  test("the depth search preserves the successful observation if the limit moves", () => {
+    const visited = new Set<number>()
+    const result = measureDepth((depth) => {
+      if (visited.has(depth)) throw new Error("repeated depth")
+      visited.add(depth)
+      if (depth > 6) throw new RangeError("stack overflow")
+      return depth
+    }, 1, 10)
+    expect(result).toEqual({ low: 6, value: 6, high: 7 })
+  })
+
+  test("the depth search propagates unexpected probe errors", () => {
+    expect(() => measureDepth((n) => {
+      if (n > 1) throw new TypeError("broken probe")
+      return n
+    }, 1, 10)).toThrow("broken probe")
+  })
+
   test("F9 measure the direct-style recursion depth the host allows", () => {
     const direct = (n: number): number => (n === 0 ? 0 : direct(n - 1) + 1)
     expect(direct(1_000)).toBe(1_000)
     const ceiling = 10_000_000
-    expect(() => direct(ceiling)).toThrow()
-    let low = 1_000
-    let high = ceiling
-    while (low + 1 < high) {
-      const mid = Math.floor((low + high) / 2)
-      try {
-        direct(mid)
-        low = mid
-      } catch {
-        high = mid
-      }
-    }
+    expect(() => direct(ceiling)).toThrow(RangeError)
+    const { low, value, high } = measureDepth(direct, 1_000, ceiling)
     console.log(`\n--- F9 direct recursion limit on this host (bun ${Bun.version}): ~${low} frames`)
-    expect(direct(low)).toBe(low)
+    expect(value).toBe(low)
+    expect(high).toBe(low + 1)
     expect(high).toBeLessThan(ceiling)
-    expect(() => direct(ceiling)).toThrow()
+    expect(() => direct(ceiling)).toThrow(RangeError)
   })
 })

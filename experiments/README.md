@@ -26,6 +26,11 @@ kernel as an error. Use `bun run test:effect` to check the installed Effect
 runtime in this checkout. Replaying the prototype requires a historical checkout
 with the matching runtime and dependencies.
 
+The `F9` probe measures the host's recursion limit. It checks the result
+returned at the deepest successful depth during the search. The JIT can
+change the size of a stack frame between calls, so the reported depth is
+an observation for that run.
+
 The `F10a` wake-up-chain probe uses a tracer with a logical stack budget of
 `64` nested primitive evaluations. It raises one `RangeError` at that budget,
 leaving native stack space for Effect's error handling, and still checks that

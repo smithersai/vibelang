@@ -1,0 +1,1 @@
+The documentation tests could fail when the runtime changed its stack capacity during a recursion measurement. The probe now verifies the result from the successful call and still checks that excessive recursion fails.
