@@ -19,6 +19,7 @@ const factorySources = S.Filegroup({
     S.file("merge.json"),
     S.file("scripts/project-factory.ts"),
     S.file("//scripts/factory/project-factory.test.mjs"),
+    S.file("//.github/workflows/cache-publish.yml"),
     S.file("package.json"),
     S.file("bun.lock"),
     S.glob("flows/**", { exclude: ["**/node_modules/**", "**/fixture*/**"] }),

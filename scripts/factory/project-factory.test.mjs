@@ -77,3 +77,18 @@ test(".smithers/home.json personalizes Maintainer, Contributor (role), and Viewe
   assert.ok(factoryCards, "missing Public Smithers Cloud Factory card grid")
   assert.equal(factoryCards.cards.length, 4)
 })
+
+test("both feed publishers use the Factory service in the trusted main job", () => {
+  const path = join(repoRoot, ".github/workflows/cache-publish.yml")
+  const workflow = Bun.YAML.parse(readFileSync(path, "utf8"))
+  const job = workflow.jobs["publish-cache"]
+  assert.equal(job.environment, "cache-publish")
+  for (const script of ["scripts/audit/run-audit.ts", ".smithers/scripts/wiki.ts"]) {
+    const step = job.steps.find(({ run }) =>
+      run?.split("\n").some((line) => line.startsWith(`bun ${script} `) && line.split(/\s+/).includes("--publish"))
+    )
+    assert.ok(step, `missing publisher for ${script}`)
+    assert.equal(step.env.SMITHERS_FEED_URL, "https://factory.smithers.sh")
+    assert.equal(step.env.SMITHERS_FEED_TOKEN, "${{ secrets.SMITHERS_FEED_TOKEN }}")
+  }
+})
