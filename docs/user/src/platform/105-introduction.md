@@ -103,7 +103,7 @@ Both `HttpClient.get` and `response.json` can fail in `E`. Decode the returned `
 
 ## Installing runtime-specific packages
 
-Follow [Install the packages](../setup/existing-project.md#2-install-the-packages) for npm, Bun, pnpm, and Yarn commands. Keep `effect` and every `@effect/platform-*` package on matching stable `^4.1.0` releases (tested on `4.1.6`; no `@effect/platform-node-shared` override is required):
+Follow [Install the packages](https://github.com/smithersai/vibelang/blob/v0.0.16/docs/user/src/setup/existing-project.md#2-install-the-packages) for npm, Bun, pnpm, and Yarn commands. Keep `effect` and every `@effect/platform-*` package on matching stable `^4.1.0` releases (tested on `4.1.6`; no `@effect/platform-node-shared` override is required):
 - **Node.js / Deno**: `@effect/platform-node@^4.1.6`
 - **Bun**: `@effect/platform-bun@^4.1.6`
 - **Browser**: `@effect/platform-browser@^4.1.6`

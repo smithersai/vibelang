@@ -8,7 +8,7 @@ export const specSidebar = [
     "items": [
       {
         "text": "Introduction",
-        "link": "/spec/"
+        "link": "/spec"
       },
       {
         "text": "The language",

@@ -27,7 +27,7 @@ export function loadVips(root) {
     titles.set(file, plain(heading[1]))
   }
   // The sidebar follows the README's tables: accepted first, then each "## " section.
-  const sidebar = { text: 'Improvement proposals', collapsed: false, items: [{ text: 'Index', link: '/vips/' }] }
+  const sidebar = { text: 'Improvement proposals', collapsed: false, items: [{ text: 'Index', link: '/vips' }] }
   let group = { text: 'Accepted', collapsed: true, items: [] }
   const listed = new Set()
   for (const line of raw.get('README.md').split('\n')) {

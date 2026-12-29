@@ -18,7 +18,7 @@ npm install --save-dev --save-exact happy-dom@20.14.6 @testing-library/svelte@5.
 
 ## 2. Configure tsconfig.json
 
-Run `vibelang` to write adjacent `.d.vibe.ts` declarations (even with `--noEmit`) and [configure TypeScript tools to read them](vibelang-cli.md#let-typescript-tools-read-vibe-modules).
+Run `vibelang` to write adjacent `.d.vibe.ts` declarations (even with `--noEmit`) and [configure TypeScript tools to read them](https://github.com/smithersai/vibelang/blob/v0.0.16/docs/user/src/setup/vibelang-cli.md#let-typescript-tools-read-vibe-modules).
 
 In Vite's `svelte-ts` template, `tsconfig.json` references `tsconfig.app.json` (which covers `src`) and `tsconfig.node.json`. Make two changes in `tsconfig.app.json`:
 

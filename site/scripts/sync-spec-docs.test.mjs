@@ -86,7 +86,7 @@ test('callouts preserve status text and continuation, while code remains literal
 test('sidebar follows inventory order and groups, and chapter inventory must match', () => {
   const { put, load } = fixture()
   assert.deepEqual(load().sidebar.items, [
-    { text: 'Introduction', link: '/spec/' },
+    { text: 'Introduction', link: '/spec' },
     { text: 'Part I. Examples', collapsed: true, items: [{ text: '1. Calls', link: '/spec/101-calls' }] },
     { text: 'Part II. Rules', collapsed: true, items: [{ text: '2. Rules', link: '/spec/202-rules' }] },
   ])
@@ -111,7 +111,7 @@ test('VIPs render from docs/design/vips: README order, links, escaping and missi
   const { root, put } = fixture()
   const vips = loadVips(path.join(root, 'docs'))
   assert.deepEqual(vips.sidebar.items, [
-    { text: 'Index', link: '/vips/' },
+    { text: 'Index', link: '/vips' },
     { text: 'Accepted', collapsed: true, items: [{ text: '1. one', link: '/vips/0001-one' }] },
     { text: 'Denied', collapsed: true, items: [{ text: '2. Two |>', link: '/vips/0002-two' }] },
   ])

@@ -44,7 +44,7 @@ export function loadSpec(root) {
     if (listed.has(file)) throw new Error(`Duplicate inventory chapter: ${file}`)
     listed.add(file)
     labels.set(file, text)
-    ;(group?.items ?? sidebar.items).push({ text, link: file === '000-intro.md' ? '/spec/' : `/spec/${file.slice(0, -3)}` })
+    ;(group?.items ?? sidebar.items).push({ text, link: file === '000-intro.md' ? '/spec' : `/spec/${file.slice(0, -3)}` })
   }
   for (const file of chapters) if (!listed.has(file)) throw new Error(`Chapter missing from inventory: ${file}`)
   const ids = new Map(), owners = new Map()

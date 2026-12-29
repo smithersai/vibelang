@@ -1,6 +1,6 @@
 # Vite and Vitest
 
-`vibelang-vite` compiles `.vibe` and `.vibex` modules for Vite (7 and 8) and Vitest (5) using the project's `vibelang` compiler, serving JavaScript and source maps with diagnostics in the terminal and Vite overlay. Install the packages with [Add VibeLang to an existing project](existing-project.md) first (Yarn projects must install the `vite` 7 or 8 peer explicitly; see [package setup](existing-project.md#2-install-the-packages)).
+`vibelang-vite` compiles `.vibe` and `.vibex` modules for Vite (7 and 8) and Vitest (5) using the project's `vibelang` compiler, serving JavaScript and source maps with diagnostics in the terminal and Vite overlay. Start with the [VibeLang 0.0.16 installation instructions](https://github.com/smithersai/vibelang/blob/v0.0.16/docs/user/src/setup/existing-project.md#2-install-the-packages). Yarn projects also need to install the `vite` 7 or 8 peer explicitly.
 
 ![Hot reload and type errors in Vite](/videos/vite-dev.mp4)
 
@@ -44,7 +44,7 @@ Use the same prefix and `--configLoader native` for dev and preview. Keep explic
 
 ## 2. Configure tsconfig.json
 
-`vibelang-vite` compiles with your project's `tsconfig.json` and enables `rewriteRelativeImportExtensions` on emit so `./greet.vibe` works alongside Vite's `allowImportingTsExtensions`. (Direct CLI emission still requires `"rewriteRelativeImportExtensions": true` in `tsconfig.json`; see [CLI setup](vibelang-cli.md#1-configure-tsconfigjson).)
+`vibelang-vite` compiles with your project's `tsconfig.json` and enables `rewriteRelativeImportExtensions` on emit so `./greet.vibe` works alongside Vite's `allowImportingTsExtensions`. (Direct CLI emission still requires `"rewriteRelativeImportExtensions": true` in `tsconfig.json`; see [CLI setup](https://github.com/smithersai/vibelang/blob/v0.0.16/docs/user/src/setup/vibelang-cli.md#1-configure-tsconfigjson).)
 
 **Project resolution rules:**
 
@@ -66,7 +66,7 @@ export effect function greet(name: string) {
 // Output: Hello, Vite!
 ```
 
-In Vite or Vitest, import it by its source extension (`./greet.vibe`) so the plugin compiles it. (In a CLI build targeting Node, a `.ts` importer may use `./greet.js`; see [CLI setup](vibelang-cli.md#3-compile-a-first-module).) TypeScript sees `greet` as returning an `Effect`:
+In Vite or Vitest, import it by its source extension (`./greet.vibe`) so the plugin compiles it. (In a CLI build targeting Node, a `.ts` importer may use `./greet.js`; see [CLI setup](https://github.com/smithersai/vibelang/blob/v0.0.16/docs/user/src/setup/vibelang-cli.md#3-compile-a-first-module).) TypeScript sees `greet` as returning an `Effect`:
 
 ```ts
 // TypeScript (.ts)

@@ -53,3 +53,29 @@ test("legacy installation and Devtools examples agree on their Vitest project", 
   assert.ok(devtools.includes(config), "the Devtools example must select the test project")
   assert.match(devtools, /vibelang\/oxlint/)
 })
+
+test("setup links distinguish the current compiler from the published 0.0.16 guides", () => {
+  // These headings belong to the tagged guides. The current pages describe
+  // the modular compiler and no longer contain these installation steps.
+  const published = "https://github.com/smithersai/vibelang/blob/v0.0.16/docs/user/src/setup/"
+  const sections = new Set([
+    "existing-project.md#2-install-the-packages",
+    "vibelang-cli.md#1-configure-tsconfigjson",
+    "vibelang-cli.md#3-compile-a-first-module",
+    "vibelang-cli.md#diagnostic-severities",
+    "vibelang-cli.md#keep-the-sidecars-in-one-directory",
+    "vibelang-cli.md#let-typescript-tools-read-vibe-modules",
+    "vibelang-cli.md#lint-effect-code",
+    "vibelang-cli.md#run-sources-with-bun",
+  ])
+  for (const page of pages(root)) {
+    for (const [, href] of read(page).matchAll(/\]\(([^)\s]+\.md#[^)\s]+)\)/g)) {
+      if (href.startsWith(published)) {
+        assert.ok(sections.has(href.slice(published.length)), page + ": unknown release section " + href)
+      } else if (!href.includes("://")) {
+        const target = href.split("/").at(-1)
+        assert.ok(!sections.has(target), page + ": link to the published guide for " + href)
+      }
+    }
+  }
+})

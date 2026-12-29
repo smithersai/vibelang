@@ -40,7 +40,7 @@ Add `vibe` to `includes` and `npm:vibelang/dprint-plugin.json` to `plugins` alon
 }
 ```
 
-- **Why exclude declarations:** `vibelang` rewrites `x.d.vibe.ts` and forwarding `x.d.ts` files on every build ([Let TypeScript tools read .vibe modules](/setup/vibelang-cli#let-typescript-tools-read-vibe-modules)); formatting them causes `dprint check` to fail after rebuilding. dprint already skips `.gitignore`d paths like `.vibe/declarations/`, so projects using [`vibe.sidecarDir`](/setup/vibelang-cli#keep-the-sidecars-in-one-directory) can drop `"**/*.d.ts"` to format hand-written `.d.ts` files.
+- **Why exclude declarations:** `vibelang` rewrites `x.d.vibe.ts` and forwarding `x.d.ts` files on every build ([Let TypeScript tools read .vibe modules](https://github.com/smithersai/vibelang/blob/v0.0.16/docs/user/src/setup/vibelang-cli.md#let-typescript-tools-read-vibe-modules)); formatting them causes `dprint check` to fail after rebuilding. dprint already skips `.gitignore`d paths like `.vibe/declarations/`, so projects using [`vibe.sidecarDir`](https://github.com/smithersai/vibelang/blob/v0.0.16/docs/user/src/setup/vibelang-cli.md#keep-the-sidecars-in-one-directory) can drop `"**/*.d.ts"` to format hand-written `.d.ts` files.
 - **No plugin settings or checksum needed:** dprint resolves `npm:vibelang/dprint-plugin.json` from `node_modules/vibelang` and caches the checksummed native binary. Put all style options under `"typescript"`. If your project requires explicit checksums on every plugin, run `vibelang-format --write` after `dprint fmt` (or `--check` after `dprint check`).
 
 ## 3. Format and check

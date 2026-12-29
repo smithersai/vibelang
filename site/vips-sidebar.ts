@@ -8,7 +8,7 @@ export const vipsSidebar = [
     "items": [
       {
         "text": "Index",
-        "link": "/vips/"
+        "link": "/vips"
       },
       {
         "text": "Accepted",
