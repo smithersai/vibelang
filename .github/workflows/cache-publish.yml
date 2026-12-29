@@ -57,11 +57,12 @@ jobs:
           .smithers/node_modules/.bin/smthrs ci //.smithers:factory-suite //:core-suite --ui plain
       - name: Run Uphill continuous metrics
         uses: wevm/uphill@ead4c312ff3ab700c3210975347931c3ae14b09e
-      - name: Publish Lighthouse Backpressure Audit and Obsidian Wiki feeds to smithers.sh
+      - name: Publish audit and wiki feeds to Smithers Factory
         env:
           SMITHERS_CACHE_URL: ${{ secrets.SMITHERS_CACHE_URL }}
           SMITHERS_CACHE_READ_TOKEN: ${{ secrets.SMITHERS_CACHE_READ_TOKEN }}
           SMITHERS_CACHE_WRITE_TOKEN: ${{ secrets.SMITHERS_CACHE_WRITE_TOKEN }}
+          SMITHERS_FEED_URL: https://factory.smithers.sh
           SMITHERS_FEED_TOKEN: ${{ secrets.SMITHERS_FEED_TOKEN }}
         run: |
           bun scripts/audit/run-audit.ts --skip-uphill --publish
