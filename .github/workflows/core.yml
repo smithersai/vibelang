@@ -75,6 +75,19 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version: "1.4.5"
+      - name: Install Jujutsu for the documentation tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/jj-v0.39.0-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSL --retry 3 -o "$archive" \
+            https://github.com/jj-vcs/jj/releases/download/v0.39.0/jj-v0.39.0-x86_64-unknown-linux-musl.tar.gz
+          printf '%s  %s\n' 8da8d96e9c8696c21ad47847a63d533e249acb0449d9af0f0562b5ea7b024f04 "$archive" \
+            | sha256sum --check --status
+          mkdir "$RUNNER_TEMP/jj"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/jj" ./jj
+          "$RUNNER_TEMP/jj/jj" --version
+          echo "$RUNNER_TEMP/jj" >> "$GITHUB_PATH"
       - run: npm ci --prefix packages/compiler --no-audit --no-fund
       - run: npm ci --prefix site --no-audit --no-fund
       - run: bun install --cwd experiments --frozen-lockfile
