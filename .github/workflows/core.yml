@@ -75,6 +75,9 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version: "1.4.5"
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df
+        with:
+          tool: jj-cli@0.39.0
       - run: npm ci --prefix packages/compiler --no-audit --no-fund
       - run: npm ci --prefix site --no-audit --no-fund
       - run: bun install --cwd experiments --frozen-lockfile
